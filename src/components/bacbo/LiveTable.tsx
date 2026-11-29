@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { LiveRound } from "@/lib/live-table";
 import { cn } from "@/lib/utils";
@@ -77,7 +78,7 @@ export function DieFace({
   );
 }
 
-export function LiveTableCard({ rounds }: { rounds: LiveRound[] }) {
+export const LiveTableCard = memo(function LiveTableCard({ rounds }: { rounds: LiveRound[] }) {
   const shouldReduceMotion = useReducedMotion();
   const last = rounds[rounds.length - 1] ?? null;
   const pDice = last ? last.p : [0, 0];
@@ -178,4 +179,4 @@ export function LiveTableCard({ rounds }: { rounds: LiveRound[] }) {
       )}
     </section>
   );
-}
+});

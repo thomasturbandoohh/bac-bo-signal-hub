@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { Side, Signal } from "@/lib/bacbo-engine";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
-export function SignalOrb({
+export const SignalOrb = memo(function SignalOrb({
   side,
   signal,
   gale = false,
@@ -113,7 +113,7 @@ export function SignalOrb({
       </div>
     </motion.section>
   );
-}
+});
 
 /** Blue fill that empties smoothly and continuously until the entry window closes. */
 function CountdownFill({
