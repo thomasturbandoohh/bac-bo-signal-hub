@@ -13,7 +13,7 @@ import moneyWingsEmoji from "@/assets/emoji/money_with_wings.webp";
 import partyEmoji from "@/assets/emoji/party_popper.webp";
 
 /** Results of the robot's current run, scored once in the RobotProvider. */
-export function useSessionResults() {
+function useSessionResults() {
   return useRobot().results;
 }
 
@@ -265,12 +265,11 @@ export function ResultBanner() {
   }, [results, gales]);
 
   const current = queue[0] ?? null;
-  const currentId = current?.id;
   useEffect(() => {
     if (!current) return;
     const t = setTimeout(() => setQueue((q) => q.slice(1)), noteMs(current.kind));
     return () => clearTimeout(t);
-  }, [currentId]);
+  }, [current]);
 
   return (
     <div

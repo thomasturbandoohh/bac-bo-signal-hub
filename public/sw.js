@@ -1,4 +1,4 @@
-const CACHE_NAME = "bacbo-live-cache-v1";
+const CACHE_NAME = "lord-m-cache-v1";
 const STATIC_ASSETS = [
   "/",
   "/manifest.webmanifest",

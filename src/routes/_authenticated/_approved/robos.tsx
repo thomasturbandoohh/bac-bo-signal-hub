@@ -16,13 +16,13 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/_approved/robos")({
   head: () => ({
     meta: [
-      { title: "Robôs — LORD M." },
+      { title: "Robôs — LORD M" },
       {
         name: "description",
         content:
           "Acompanhe o robô Bac Bo Live, que lê as rodadas reais da mesa e mostra o sinal de Player ou Banker.",
       },
-      { property: "og:title", content: "Robôs — LORD M." },
+      { property: "og:title", content: "Robôs — LORD M" },
       { property: "og:description", content: "Sinais de Player ou Banker em tempo real." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -74,7 +74,7 @@ function RobotsPage() {
 
   return (
     <div className="space-y-3 sm:space-y-3.5 lg:grid lg:grid-cols-12 lg:gap-x-6 lg:gap-y-3.5 lg:space-y-0">
-      <header className="pt-0.5 lg:col-span-12">
+      <header className="flex flex-col items-center justify-center pt-0.5 text-center lg:col-span-12">
         <Logo />
         <div className="mt-1.5 flex items-center justify-center gap-2.5 text-xs text-muted-foreground">
           <span className="liquid-glass inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-bold">
