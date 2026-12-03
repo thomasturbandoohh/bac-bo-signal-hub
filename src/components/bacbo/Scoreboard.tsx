@@ -53,28 +53,24 @@ export const Scoreboard = memo(function Scoreboard() {
         label: "Greens",
         value: s.greens,
         tone: "text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.35)]",
-        borderTone: "border-emerald-500/25 bg-emerald-500/[0.04]",
         emoji: checkEmoji,
       },
       {
         label: "Reds",
         value: s.reds,
         tone: "text-rose-400 drop-shadow-[0_0_10px_rgba(244,63,94,0.35)]",
-        borderTone: "border-rose-500/25 bg-rose-500/[0.04]",
         emoji: crossEmoji,
       },
       {
         label: "Acerto",
         value: s.total ? `${s.rate}%` : "—",
         tone: "text-cyan-300 drop-shadow-[0_0_10px_rgba(103,232,249,0.35)]",
-        borderTone: "border-cyan-500/25 bg-cyan-500/[0.04]",
         emoji: moneyBagEmoji,
       },
       {
         label: "Sequência",
         value: s.best,
         tone: "text-amber-300 drop-shadow-[0_0_10px_rgba(252,211,77,0.35)]",
-        borderTone: "border-amber-500/25 bg-amber-500/[0.04]",
         emoji: fireEmoji,
       },
     ],
@@ -82,18 +78,14 @@ export const Scoreboard = memo(function Scoreboard() {
   );
 
   return (
-    <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+    <div className="relative grid grid-cols-4 divide-x divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-xl shadow-[0_8px_24px_-8px_rgba(0,0,0,0.7)]">
+      {/* Subtle top reflection line */}
+      <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
       {items.map((i) => (
         <div
           key={i.label}
-          className={cn(
-            "relative flex flex-col items-center justify-center rounded-2xl border p-2 text-center backdrop-blur-xl shadow-[0_8px_24px_-8px_rgba(0,0,0,0.7)] transition-all duration-300 sm:p-3",
-            i.borderTone,
-          )}
+          className="relative flex flex-col items-center justify-center px-1 py-2.5 text-center sm:py-3"
         >
-          {/* Subtle top reflection line */}
-          <span className="pointer-events-none absolute inset-x-3 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-
           <div className="mb-1 flex h-6 w-6 items-center justify-center">
             <Emoji3D src={i.emoji} size={22} />
           </div>
