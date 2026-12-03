@@ -107,7 +107,7 @@ function ProfilePage() {
         </div>
       </div>
 
-      <div className="liquid-glass divide-y divide-border rounded-[1.5rem]">
+      <div className="flex flex-col gap-2.5">
         <Row icon={<UserRound className="h-4 w-4" />} label="Nome" value={profile.name} />
         <Row icon={<Mail className="h-4 w-4" />} label="E-mail" value={profile.email} />
         <Row
@@ -146,8 +146,10 @@ function ProfilePage() {
 
 function Row({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3 px-4 py-3.5">
-      <span className="shrink-0 text-muted-foreground">{icon}</span>
+    <div className="liquid-glass flex items-center gap-3 rounded-[1.25rem] px-4 py-3.5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-white/[0.04] text-muted-foreground">
+        {icon}
+      </span>
       <span className="shrink-0 text-sm text-muted-foreground">{label}</span>
       <span className="ml-auto min-w-0 truncate text-sm font-medium">{value}</span>
     </div>

@@ -63,8 +63,8 @@ export function LoginHero() {
         <motion.img
           src={cover}
           alt="Dados azuis e vermelhos do Bac Bo sobre a mesa"
-          width={1254}
-          height={1254}
+          width={1024}
+          height={1536}
           loading="eager"
           decoding="async"
           className="h-full w-full object-cover object-[center_40%]"
@@ -171,7 +171,7 @@ export function LoginHero() {
       {/* Phones: the photo continues behind the form, blurred so it never competes with the fields. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] backdrop-blur-md sm:hidden"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] backdrop-blur-[2px] sm:hidden"
         style={{
           maskImage: "linear-gradient(to bottom, transparent, black 35%)",
           WebkitMaskImage: "linear-gradient(to bottom, transparent, black 35%)",
