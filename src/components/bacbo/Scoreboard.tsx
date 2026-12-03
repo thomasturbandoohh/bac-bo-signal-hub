@@ -78,9 +78,7 @@ export const Scoreboard = memo(function Scoreboard() {
   );
 
   return (
-    <div className="relative grid grid-cols-4 divide-x divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-xl shadow-[0_8px_24px_-8px_rgba(0,0,0,0.7)]">
-      {/* Subtle top reflection line */}
-      <span className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+    <div className="relative grid grid-cols-4 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-xl shadow-[0_8px_24px_-8px_rgba(0,0,0,0.7)]">
       {items.map((i) => (
         <div
           key={i.label}
