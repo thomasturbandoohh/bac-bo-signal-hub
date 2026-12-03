@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { Logo } from "@/components/bacbo/Logo";
 import cover from "@/assets/login-cover.webp";
@@ -31,6 +31,15 @@ export function LoginHero() {
   const imgY = useTransform(sy, (v) => v * -10);
   const glowX = useTransform(sx, (v) => v * 22);
   const glowY = useTransform(sy, (v) => v * 16);
+  // Phones: show the whole width of the photo (no extra zoom) so the logo stays sharp and fits.
+  const [isPhone, setIsPhone] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsPhone(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     if (reduce) return;
@@ -59,7 +68,10 @@ export function LoginHero() {
       className="relative isolate h-[70vh] min-h-[460px] w-full overflow-hidden sm:h-[34vh] sm:min-h-[240px] lg:h-[80vh] lg:w-1/2 lg:rounded-[2rem]"
     >
       {/* Photo: settles in, then slow drift + pointer parallax. */}
-      <motion.div className="absolute -inset-6" style={{ x: imgX, y: imgY }}>
+      <motion.div
+        className="absolute inset-x-0 -top-[24vw] h-[150vw] sm:-inset-6 sm:h-auto"
+        style={isPhone ? undefined : { x: imgX, y: imgY }}
+      >
         <motion.img
           src={cover}
           alt="Dados azuis e vermelhos do Bac Bo sobre a mesa"
@@ -67,13 +79,13 @@ export function LoginHero() {
           height={1536}
           loading="eager"
           decoding="async"
-          className="h-full w-full object-cover object-[center_40%]"
-          initial={{ scale: 1.28, opacity: 0, filter: "blur(10px)" }}
+          className="h-full w-full object-cover object-top sm:object-[center_40%]"
+          initial={{ scale: isPhone ? 1.08 : 1.28, opacity: 0, filter: "blur(6px)" }}
           animate={
             reduce
-              ? { scale: 1.05, opacity: 1, filter: "blur(0px)" }
+              ? { scale: isPhone ? 1 : 1.05, opacity: 1, filter: "blur(0px)" }
               : {
-                  scale: [1.28, 1.06, 1.12, 1.06],
+                  scale: isPhone ? [1.08, 1, 1.03, 1] : [1.28, 1.06, 1.12, 1.06],
                   opacity: 1,
                   filter: "blur(0px)",
                 }
@@ -90,7 +102,7 @@ export function LoginHero() {
                     repeatType: "mirror",
                   },
                   opacity: { duration: 0.9 },
-                  filter: { duration: 1.2 },
+                  filter: { duration: 1 },
                 }
           }
         />
@@ -171,13 +183,13 @@ export function LoginHero() {
       {/* Phones: the photo continues behind the form, blurred so it never competes with the fields. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] backdrop-blur-[2px] sm:hidden"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[50%] backdrop-blur-[2px] sm:hidden"
         style={{
           maskImage: "linear-gradient(to bottom, transparent, black 35%)",
           WebkitMaskImage: "linear-gradient(to bottom, transparent, black 35%)",
         }}
       />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/40 via-background/10 via-45% to-background lg:hidden" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/30 via-transparent via-45% to-background lg:hidden" />
     </div>
   );
 }
