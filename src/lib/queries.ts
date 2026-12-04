@@ -91,7 +91,7 @@ export const sessionRoundsQuery = (startedAt: number) =>
     retry: 1,
   });
 
-/** Whole stored table history for the Estratégias page; the live poll adds the newest rounds. */
+/** Latest 100 stored table rounds for the Estratégias page; the live poll adds the newest ones. */
 export const tableHistoryQuery = queryOptions({
   queryKey: ["table-history"],
   queryFn: () => getTableHistory(),

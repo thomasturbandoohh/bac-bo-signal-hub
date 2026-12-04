@@ -102,8 +102,8 @@ export const getSessionRounds = createServerFn({ method: "GET" })
     return { rounds: rows.map(rowToLiveRound).reverse() };
   });
 
-/** Most stored rounds the Estratégias page reads (the whole kept history, capped for phones). */
-const TABLE_HISTORY_LIMIT = 1000;
+/** Rounds the Estratégias page shows: the latest 100 of the table. */
+export const TABLE_HISTORY_LIMIT = 100;
 
 /** The table's stored history, newest {@link TABLE_HISTORY_LIMIT} rounds, returned oldest first. */
 export const getTableHistory = createServerFn({ method: "GET" })
