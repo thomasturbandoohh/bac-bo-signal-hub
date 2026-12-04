@@ -102,6 +102,30 @@ export const getSessionRounds = createServerFn({ method: "GET" })
     return { rounds: rows.map(rowToLiveRound).reverse() };
   });
 
+/** Most stored rounds the Estratégias page reads (the whole kept history, capped for phones). */
+const TABLE_HISTORY_LIMIT = 1000;
+
+/** The table's stored history, newest {@link TABLE_HISTORY_LIMIT} rounds, returned oldest first. */
+export const getTableHistory = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ rounds: LiveRound[] }> => {
+    const { data: approved } = await context.supabase.rpc("is_approved", {
+      _user_id: context.userId,
+    });
+    if (!approved) throw new Error("Conta não aprovada.");
+
+    const { data, error } = await context.supabase
+      .from("live_rounds")
+      .select(ROUND_COLUMNS)
+      .order("settled_at", { ascending: false })
+      .limit(TABLE_HISTORY_LIMIT);
+    if (error) {
+      console.error("table history read failed", error);
+      throw new Error("Não foi possível ler o histórico da mesa.");
+    }
+    return { rounds: data.map(rowToLiveRound).reverse() };
+  });
+
 /** Admin: salva provedor + chave, testa e reconecta a mesa na hora. */
 export const connectLiveTable = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

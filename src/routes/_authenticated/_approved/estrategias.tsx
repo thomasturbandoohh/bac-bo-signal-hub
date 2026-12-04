@@ -1,6 +1,6 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity,
   Bot,
@@ -10,7 +10,6 @@ import {
   Hash,
   ListFilter,
   Radar,
-  Trophy,
   Waves,
   WifiOff,
   X,
@@ -23,12 +22,12 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { mergeRounds } from "@/lib/live-table";
+import { tableHistoryQuery } from "@/lib/queries";
 import { useRobot } from "@/lib/robot-context";
 import {
-  STRATEGY_WINDOW,
   findStrategyPatterns,
   highlightMap,
-  paying,
   type PatternCategory,
   type PatternResult,
 } from "@/lib/strategy-patterns";
@@ -68,13 +67,21 @@ function StrategiesPage() {
   const { historyRounds, rounds: liveRounds, signal, phase, liveEnabled, tableError } = useRobot();
   // Only show the table while the live API is on and sending fresh rounds.
   const online = liveEnabled && !tableError && liveRounds.length > 0;
-  const history = online
-    ? historyRounds.length >= liveRounds.length
-      ? historyRounds
-      : liveRounds
-    : NO_ROUNDS;
-  const rounds = useMemo(() => history.slice(-STRATEGY_WINDOW), [history]);
-  const patterns = useMemo(() => findStrategyPatterns(history), [history]);
+  const stored = useQuery({ ...tableHistoryQuery, enabled: online });
+  const merged = useMemo(
+    () =>
+      online
+        ? mergeRounds(mergeRounds(stored.data?.rounds ?? NO_ROUNDS, historyRounds), liveRounds)
+        : NO_ROUNDS,
+    [online, stored.data, historyRounds, liveRounds],
+  );
+  // The poll hands over a fresh array every few seconds; only recompute when a round lands.
+  const key = `${merged.length}:${merged[merged.length - 1]?.id ?? ""}`;
+  const latest = useRef(merged);
+  latest.current = merged;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const rounds = useMemo(() => latest.current, [key]);
+  const patterns = useMemo(() => findStrategyPatterns(rounds, rounds.length), [rounds]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -96,7 +103,9 @@ function StrategiesPage() {
             Estratégias
           </h1>
           <p className="text-xs font-semibold text-muted-foreground">
-            Últimas {STRATEGY_WINDOW} rodadas da mesa
+            {online && rounds.length
+              ? `Histórico da mesa · ${rounds.length} rodadas`
+              : "Histórico da mesa"}
           </p>
         </div>
         <LiveBadge live={online} />
@@ -138,21 +147,6 @@ function StrategiesPage() {
             ) : null}
           </div>
 
-          <AnimatePresence initial={false}>
-            {selected && (
-              <motion.div
-                key={selected.id}
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.2 }}
-                className="overflow-hidden"
-              >
-                <PatternSummary pattern={selected} />
-              </motion.div>
-            )}
-          </AnimatePresence>
-
           <div className="space-y-3 sm:space-y-3.5 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
             <Card icon={<Grid3x3 className="h-4 w-4" />} title="Histórico da mesa">
               <BeadRoad rounds={rounds} highlights={highlights} />
@@ -164,14 +158,12 @@ function StrategiesPage() {
               <Legend road />
             </Card>
           </div>
-
-          <Ranking patterns={patterns} selectedId={selectedId} onPick={pick} />
         </>
       )}
 
       <p className="px-2 text-center text-[0.6875rem] leading-relaxed text-muted-foreground/80">
-        Tudo aqui é histórico observado nas últimas rodadas. Os padrões ajudam a ler a mesa, mas não
-        garantem o resultado das próximas.
+        Tudo aqui é histórico observado na mesa. Os padrões ajudam a ler a mesa, mas não garantem o
+        resultado das próximas.
       </p>
 
       <Drawer open={open && online} onOpenChange={setOpen}>
@@ -250,10 +242,10 @@ function Legend({ road }: { road?: boolean }) {
   return (
     <div className="mt-2 flex items-center justify-center gap-3.5 text-[0.625rem] font-bold text-muted-foreground">
       <span className="flex items-center gap-1">
-        {dot(road ? "border-[#1f6ee8]" : "bg-[#1f6ee8]")} Player
+        {dot(road ? "border-[#3b82f6]" : "bg-[#1f6ee8]")} Player
       </span>
       <span className="flex items-center gap-1">
-        {dot(road ? "border-[#dd2a33]" : "bg-[#dd2a33]")} Banker
+        {dot(road ? "border-[#ef4444]" : "bg-[#dd2a33]")} Banker
       </span>
       <span className="flex items-center gap-1">
         {road ? (
@@ -263,44 +255,6 @@ function Legend({ road }: { road?: boolean }) {
         )}
         Empate
       </span>
-    </div>
-  );
-}
-
-function PatternSummary({ pattern }: { pattern: PatternResult }) {
-  const isRobot = pattern.category === "robo";
-  const count = pattern.groups.length;
-  return (
-    <div className="liquid-glass rounded-xl px-3.5 py-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="font-display text-sm font-extrabold">{pattern.name}</h3>
-        {pattern.active && (
-          <span className="flex items-center gap-1 rounded-full bg-tie/15 px-2 py-0.5 text-[0.625rem] font-bold text-tie-glow">
-            <Flame className="h-3 w-3" /> Na mesa agora
-          </span>
-        )}
-      </div>
-      <p className="mt-0.5 text-xs text-muted-foreground">{pattern.description}</p>
-      <p className="mt-1.5 text-xs font-bold text-white/90">
-        {count === 0
-          ? "Não apareceu nas últimas rodadas."
-          : isRobot
-            ? `Formou-se ${count} ${count === 1 ? "vez" : "vezes"} · deu green em ${pattern.hits} (${pct((pattern.hits ?? 0) / count)}%)`
-            : `Apareceu ${count} ${count === 1 ? "vez" : "vezes"} nas últimas rodadas`}
-      </p>
-      {isRobot && count > 0 && (
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.625rem] font-semibold text-muted-foreground">
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full ring-2 ring-[#f2b61f]" /> onde se formou
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full ring-2 ring-[#16a34a]" /> green
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full ring-2 ring-[#e11d48]" /> red
-          </span>
-        </p>
-      )}
     </div>
   );
 }
@@ -405,87 +359,5 @@ function PatternPicker({
         )}
       </div>
     </div>
-  );
-}
-
-function Ranking({
-  patterns,
-  selectedId,
-  onPick,
-}: {
-  patterns: PatternResult[];
-  selectedId: string | null;
-  onPick: (id: string) => void;
-}) {
-  const top = patterns
-    .filter((p) => p.category === "robo" && (p.entries ?? 0) >= 3)
-    .sort((a, b) => paying(b) - paying(a))
-    .slice(0, 6);
-
-  return (
-    <section
-      aria-label="Estratégias que mais pagam"
-      className="glass-premium rounded-xl p-3 sm:p-4"
-    >
-      <div className="mb-2.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-tie-glow">
-            <Trophy className="h-4 w-4" />
-          </span>
-          <h2 className="font-display text-xs font-black uppercase tracking-[0.16em] text-white">
-            Mais pagando
-          </h2>
-        </div>
-        <span className="text-[0.625rem] font-semibold text-muted-foreground">
-          Green conta empate
-        </span>
-      </div>
-      {top.length === 0 ? (
-        <p className="py-6 text-center text-xs text-muted-foreground">
-          Ainda não há entradas suficientes para comparar os padrões.
-        </p>
-      ) : (
-        <ol className="space-y-1.5">
-          {top.map((p, k) => {
-            const rate = (p.hits ?? 0) / Math.max(1, p.entries ?? 0);
-            return (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  onClick={() => onPick(p.id)}
-                  className={cn(
-                    "w-full rounded-xl px-3 py-2 text-left ring-1 transition-colors",
-                    selectedId === p.id
-                      ? "bg-tie/15 ring-tie/45"
-                      : "bg-white/[0.04] ring-white/[0.07] hover:bg-white/[0.08]",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="w-4 text-xs font-black text-muted-foreground tabular-nums">
-                        {k + 1}
-                      </span>
-                      <span className="truncate text-sm font-bold text-white">{p.name}</span>
-                    </span>
-                    <span className="shrink-0 text-xs font-black tabular-nums text-white">
-                      {p.hits}/{p.entries}{" "}
-                      <span className={rate >= 0.6 ? "text-success" : "text-muted-foreground"}>
-                        {pct(rate)}%
-                      </span>
-                    </span>
-                  </div>
-                  <div className="mt-1.5 ml-6 h-1.5 overflow-hidden rounded-full bg-white/5">
-                    <span
-                      className="block h-full rounded-full bg-gradient-to-r from-player to-success"
-                      style={{ width: `${pct(rate)}%` }}
-                    />
-                  </div>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </section>
   );
 }
