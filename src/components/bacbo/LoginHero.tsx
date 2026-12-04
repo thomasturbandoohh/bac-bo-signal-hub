@@ -70,7 +70,7 @@ export function LoginHero() {
       {/* Photo: settles in, then slow drift + pointer parallax. */}
       <motion.div
         className="absolute inset-x-0 -top-[24vw] h-[150vw] sm:-inset-6 sm:h-auto"
-        style={isPhone ? undefined : { x: imgX, y: imgY }}
+        style={isPhone ? {} : { x: imgX, y: imgY }}
       >
         <motion.img
           src={cover}
