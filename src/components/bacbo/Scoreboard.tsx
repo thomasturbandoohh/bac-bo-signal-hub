@@ -120,32 +120,6 @@ const NOTE_ENTER_S = 0.7;
 const NOTE_EXIT_S = 0.6;
 const noteMs = (kind: NoteKind) => (kind === "gale" ? 7_000 : 2_000 + NOTE_ENTER_S * 1000);
 
-const NUM_WORDS = [
-  "zero",
-  "um",
-  "dois",
-  "três",
-  "quatro",
-  "cinco",
-  "seis",
-  "sete",
-  "oito",
-  "nove",
-  "dez",
-  "onze",
-  "doze",
-  "treze",
-  "catorze",
-  "quinze",
-  "dezesseis",
-  "dezessete",
-  "dezoito",
-  "dezenove",
-  "vinte",
-];
-const numWord = (n: number) => NUM_WORDS[n] ?? String(n);
-const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-
 /** A result older than this (since its entry showed) is not announced: the gale makes it ~2 rounds. */
 const RESULT_FRESH_MS = 120_000;
 
@@ -196,12 +170,12 @@ function noteContent(n: Note) {
         body: "Surra no branco, dinheiro no bolso",
       };
     case "streak_up": {
-      const word = numWord(n.count ?? 6);
+      const count = n.count ?? 6;
       return {
         emoji: [partyEmoji, moneyBagEmoji],
-        title: `${capitalize(word)} green seguidos`.toUpperCase(),
+        title: `${count} GREENS SEGUIDOS`,
         tone: "text-success",
-        body: `Estamos com uma sequência de ${word} green`,
+        body: `Estamos com uma sequência de ${count} greens`,
       };
     }
   }
