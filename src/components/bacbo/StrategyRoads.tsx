@@ -45,7 +45,7 @@ function Board({
     <div
       role="img"
       aria-label={label}
-      className="grid w-full overflow-hidden rounded-lg border border-[#cfd5dd] bg-white"
+      className="grid w-full overflow-hidden rounded-lg border border-[#cfd5dd] bg-white [transform:translateZ(0)]"
       style={{
         gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
         gridTemplateRows: `repeat(${ROWS}, auto)`,
@@ -139,15 +139,26 @@ export const BigRoadMap = memo(function BigRoadMap({
   const scroller = useRef<HTMLDivElement>(null);
   const filtering = !!highlights;
 
-  // Keep the latest column in view, like the game.
+  // Keep the latest column in view, like the game, but never yank the board while the
+  // user is sliding back through older columns.
+  const pinned = useRef(true);
   useEffect(() => {
     const el = scroller.current;
-    if (el) el.scrollLeft = el.scrollWidth;
+    if (el && pinned.current) el.scrollLeft = el.scrollWidth;
   }, [usedCols]);
+  const onScroll = () => {
+    const el = scroller.current;
+    if (el) pinned.current = el.scrollWidth - el.clientWidth - el.scrollLeft < 24;
+  };
 
   return (
-    <div ref={scroller} className="-mx-0.5 overflow-x-auto px-0.5 pb-1 [scrollbar-width:thin]">
-      <div style={{ width: `max(100%, ${cols * 20}px)` }}>
+    <div
+      ref={scroller}
+      onScroll={onScroll}
+      className="-mx-0.5 overflow-x-auto overscroll-x-contain px-0.5 pb-1 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      style={{ touchAction: "pan-x pan-y" }}
+    >
+      <div style={{ width: `max(100%, ${cols * 22}px)`, contain: "layout paint" }}>
         <Board cols={cols} label="Roadmap: estrada grande das últimas rodadas">
           {(col, row) => {
             const c = byPos.get(`${col}:${row}`);
