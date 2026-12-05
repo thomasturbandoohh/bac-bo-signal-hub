@@ -43,7 +43,7 @@ import { liveTableQuery } from "@/lib/queries";
 import { Avatar } from "@/components/bacbo/Avatar";
 import { allProfilesQuery, settingsQuery, type Profile } from "@/lib/queries";
 import { allPaymentsQuery, proofUrl, reviewPayment, type PaymentRequest } from "@/lib/payments";
-import { formatKz } from "@/lib/plan";
+import { formatKz, PRO_AVAILABLE } from "@/lib/plan";
 import { useRobot } from "@/lib/robot-context";
 import { feedErrorMessage } from "@/lib/live-table";
 import { PROVIDER_LIST, type ProviderId } from "@/lib/providers";
@@ -113,7 +113,10 @@ function AdminPage() {
       ),
   });
 
-  const { data: payments = [], isLoading: paymentsLoading } = useQuery(allPaymentsQuery);
+  const { data: payments = [], isLoading: paymentsLoading } = useQuery({
+    ...allPaymentsQuery,
+    enabled: PRO_AVAILABLE,
+  });
   const pendingPayments = payments.filter((p) => p.status === "pending").length;
   const pending = profiles.filter((p) => p.status === "pending");
   const others = profiles.filter((p) => p.status !== "pending");

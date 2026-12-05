@@ -24,7 +24,7 @@ import { Logo } from "@/components/bacbo/Logo";
 import { signOutEverywhere } from "@/lib/auth-helpers";
 import { myPaymentQuery, sendPaymentProof, type PaymentMethod } from "@/lib/payments";
 import { checkoutQuery, DEFAULT_CHECKOUT, qrSrc, type CheckoutConfig } from "@/lib/checkout";
-import { formatKz, planState, proofProblem } from "@/lib/plan";
+import { formatKz, planState, PRO_AVAILABLE, proofProblem } from "@/lib/plan";
 import { myAccountQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -52,7 +52,7 @@ function CheckoutPage() {
   const profile = account?.profile ?? ctx.profile;
   const isAdmin = account?.isAdmin ?? ctx.isAdmin;
   const plan = planState(profile, isAdmin);
-  const payment = useQuery(myPaymentQuery(ctx.user.id));
+  const payment = useQuery({ ...myPaymentQuery(ctx.user.id), enabled: PRO_AVAILABLE });
   const cfg = useQuery(checkoutQuery).data ?? DEFAULT_CHECKOUT;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -107,16 +107,20 @@ function CheckoutPage() {
 
         {plan.isPro ? (
           <ProActive />
+        ) : !PRO_AVAILABLE ? (
+          <ProUnavailable />
         ) : pending ? (
           <UnderReview sentAt={latest.created_at} />
         ) : (
           <Checkout cfg={cfg} userId={ctx.user.id} rejected={latest?.status === "rejected"} />
         )}
 
-        <p className="flex items-center justify-center gap-1.5 text-center text-[0.6875rem] text-muted-foreground">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          Comprovativo guardado em privado e visto só pelo administrador.
-        </p>
+        {PRO_AVAILABLE && (
+          <p className="flex items-center justify-center gap-1.5 text-center text-[0.6875rem] text-muted-foreground">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Comprovativo guardado em privado e visto só pelo administrador.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -153,14 +157,16 @@ function PlanHero({
                 : "O teu teste grátis terminou."}
           </p>
         </div>
-        <div className="text-right">
-          <p className="font-display text-2xl font-black leading-none text-tie-glow tabular-nums">
-            {formatKz(cfg.price_kz)}
-          </p>
-          <p className="mt-1 text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground">
-            {cfg.tagline}
-          </p>
-        </div>
+        {(PRO_AVAILABLE || isPro) && (
+          <div className="text-right">
+            <p className="font-display text-2xl font-black leading-none text-tie-glow tabular-nums">
+              {formatKz(cfg.price_kz)}
+            </p>
+            <p className="mt-1 text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground">
+              {cfg.tagline}
+            </p>
+          </div>
+        )}
       </div>
       <ul className="relative mt-4 grid gap-2 sm:grid-cols-2">
         {cfg.benefits.map((b) => (
@@ -554,6 +560,20 @@ function ProActive() {
       >
         Entrar na plataforma
       </Link>
+    </section>
+  );
+}
+
+function ProUnavailable() {
+  return (
+    <section className="glass-premium flex flex-col items-center rounded-2xl px-5 py-8 text-center">
+      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-tie/15 text-tie-glow ring-1 ring-tie/40">
+        <Clock className="h-6 w-6" />
+      </span>
+      <h2 className="mt-4 font-display text-lg font-black">Pro indisponível de momento</h2>
+      <p className="mt-1 max-w-[280px] text-xs text-muted-foreground">
+        A subscrição do Pro está temporariamente fechada. Volta em breve.
+      </p>
     </section>
   );
 }
