@@ -1,12 +1,11 @@
 import { memo } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { Bot, Grid3x3, MessageCircle, UserRound } from "lucide-react";
+import { Bot, Grid3x3, UserRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
   { to: "/robos", label: "Robôs", icon: Bot },
   { to: "/estrategias", label: "Estratégias", icon: Grid3x3 },
-  { to: "/chat", label: "Chat", icon: MessageCircle },
   { to: "/perfil", label: "Perfil", icon: UserRound },
 ] as const;
 
@@ -43,7 +42,7 @@ export const BottomNav = memo(function BottomNav() {
                     : "text-white/70",
                 )}
               />
-              {/* Small phones: only the active tab shows its name, so four tabs fit. */}
+              {/* Small phones: only the active tab shows its name, so the tabs fit. */}
               <span className={cn(active ? "inline" : "hidden min-[400px]:inline")}>{label}</span>
             </Link>
           );

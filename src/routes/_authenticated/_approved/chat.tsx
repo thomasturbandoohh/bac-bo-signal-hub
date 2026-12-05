@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUp, Crown, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -15,7 +15,13 @@ import robotEmoji from "@/assets/emoji/robot.webp";
 import { ASTRA_MAX_INPUT, type AstraMessage } from "@/lib/astra";
 import { cn } from "@/lib/utils";
 
+/** The Astra chat is switched off for now: set to true to bring it back (and re-add the tab in BottomNav). */
+const ASTRA_ENABLED = false;
+
 export const Route = createFileRoute("/_authenticated/_approved/chat")({
+  beforeLoad: () => {
+    if (!ASTRA_ENABLED) throw redirect({ to: "/robos" });
+  },
   head: () => ({
     meta: [
       { title: "Chat — Astra" },
