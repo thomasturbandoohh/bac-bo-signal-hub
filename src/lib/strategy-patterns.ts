@@ -456,3 +456,47 @@ export function bigRoad(outcomes: Outcome[], rows = 6): BigRoadCell[] {
   });
   return cells;
 }
+
+/** Colour of a mark in a derived road: red = the road repeats itself, blue = it breaks. */
+export type DerivedMark = "R" | "B";
+
+/**
+ * Derived roads read the big road's runs (ties ignored), like in the game:
+ * offset 1 = Big Eye Boy, 2 = Small Road, 3 = Cockroach Road ("palitinhos").
+ * - First cell of a new run: red when the two runs before it (1 and 1 + offset back) have the same length.
+ * - Any other cell: red when the run `offset` columns back reaches this row, or also stopped
+ *   before the row above; blue when it stopped exactly at the row above.
+ */
+export function derivedRoad(outcomes: Outcome[], offset: number): DerivedMark[] {
+  const runs: number[] = [];
+  let last: Outcome | null = null;
+  const marks: DerivedMark[] = [];
+  for (const o of outcomes) {
+    if (o === "T") continue;
+    if (o !== last) {
+      runs.push(1);
+      last = o;
+    } else runs[runs.length - 1] = (runs[runs.length - 1] ?? 0) + 1;
+    const c = runs.length - 1;
+    const r = (runs[c] ?? 1) - 1;
+    if (r === 0) {
+      if (c - 1 - offset < 0) continue;
+      marks.push(runs[c - 1] === runs[c - 1 - offset] ? "R" : "B");
+    } else {
+      if (c - offset < 0) continue;
+      const len = runs[c - offset] ?? 0;
+      if (len > r) marks.push("R");
+      else marks.push(len === r ? "B" : "R");
+    }
+  }
+  return marks;
+}
+
+/** Cells of a derived road on a 6-row board, placed like the big road (same side goes down). */
+export function derivedRoadCells(outcomes: Outcome[], offset: number, rows = 6) {
+  // Reuse the big-road layout: red marks as one "side", blue marks as the other.
+  return bigRoad(
+    derivedRoad(outcomes, offset).map((m) => (m === "R" ? "B" : "P")),
+    rows,
+  ).map((c) => ({ col: c.col, row: c.row, mark: (c.side === "B" ? "R" : "B") as DerivedMark }));
+}

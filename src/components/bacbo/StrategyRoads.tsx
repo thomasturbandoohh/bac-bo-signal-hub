@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, type ReactNode } from "react";
 import type { Outcome } from "@/lib/bacbo-engine";
-import { bigRoad, winningTotal, type ScoredRound } from "@/lib/strategy-patterns";
+import { bigRoad, derivedRoadCells, winningTotal, type ScoredRound } from "@/lib/strategy-patterns";
 import { cn } from "@/lib/utils";
 
 /** Highlight tone of a round for the selected pattern; undefined = not part of it. */
@@ -192,6 +192,48 @@ export const BigRoadMap = memo(function BigRoadMap({
                 </>
               )}
             </span>
+          </div>
+        );
+      }}
+    </Board>
+  );
+});
+
+/** "Palitinhos" (Cockroach Road): red or blue slashes derived from the big road, like the game. */
+export const CockroachRoadMap = memo(function CockroachRoadMap({
+  rounds,
+}: {
+  rounds: ScoredRound[];
+}) {
+  const cells = useMemo(
+    () =>
+      derivedRoadCells(
+        rounds.map((r) => r.outcome),
+        3,
+        ROWS,
+      ),
+    [rounds],
+  );
+  const byPos = useMemo(() => new Map(cells.map((c) => [`${c.col}:${c.row}`, c])), [cells]);
+  const usedCols = cells.reduce((m, c) => Math.max(m, c.col + 1), 0);
+  const cols = Math.max(24, usedCols + 2);
+  const last = cells[cells.length - 1];
+
+  return (
+    <Board cols={cols} minCell={22} label="Palitinhos: estrada derivada da mesa">
+      {(col, row) => {
+        const c = byPos.get(`${col}:${row}`);
+        if (!c) return null;
+        return (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "block h-[3px] w-[82%] -rotate-[55deg] rounded-full",
+                c.mark === "R" ? "bg-[#ef4444]" : "bg-[#3b82f6]",
+                c === last && "shadow-[0_0_6px_rgba(255,255,255,0.55)]",
+              )}
+            />
           </div>
         );
       }}

@@ -96,3 +96,29 @@ describe("bigRoad", () => {
     ]);
   });
 });
+
+describe("cockroach road", () => {
+  it("starts on the 4th run's 2nd round, or the 5th run", async () => {
+    const { derivedRoad } = await import("./strategy-patterns");
+    // runs: B, P, B, P(2) -> mark for the 2nd P of run 4 (col 3, row 1)
+    expect(derivedRoad(["B", "P", "B", "P"], 3)).toEqual([]);
+    // run 0 has length 1 (stopped before row 1) -> blue
+    expect(derivedRoad(["B", "P", "B", "P", "P"], 3)).toEqual(["B"]);
+    // ties never count
+    expect(derivedRoad(["B", "T", "P", "B", "T", "P", "P"], 3)).toEqual(["B"]);
+  });
+  it("new run compares the two runs before it", async () => {
+    const { derivedRoad } = await import("./strategy-patterns");
+    // runs B1 P1 B1 P1 then B -> compare run3 (1) with run0 (1): red
+    expect(derivedRoad(["B", "P", "B", "P", "B"], 3)).toEqual(["R"]);
+    // runs B2 P1 B1 P1 then B -> run3 (1) vs run0 (2): blue
+    expect(derivedRoad(["B", "B", "P", "B", "P", "B"], 3)).toEqual(["B"]);
+  });
+  it("big eye boy follows the same rules with offset 1", async () => {
+    const { derivedRoad } = await import("./strategy-patterns");
+    // B P P: col1 row1, run0 length1 == row1 -> blue
+    expect(derivedRoad(["B", "P", "P"], 1)).toEqual(["B"]);
+    // B B P P: col1 row1, run0 length2 > 1 -> red
+    expect(derivedRoad(["B", "B", "P", "P"], 1)).toEqual(["R"]);
+  });
+});

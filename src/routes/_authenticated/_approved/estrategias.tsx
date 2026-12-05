@@ -1,8 +1,8 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Activity, Crown, Grid3x3, Lock, WifiOff } from "lucide-react";
-import { BeadRoad, BigRoadMap, ROWS } from "@/components/bacbo/StrategyRoads";
+import { Activity, Crown, Grid3x3, Lock, Slash, WifiOff } from "lucide-react";
+import { BeadRoad, BigRoadMap, CockroachRoadMap, ROWS } from "@/components/bacbo/StrategyRoads";
 import { useMyAccount } from "@/lib/account";
 import { formatKz } from "@/lib/plan";
 import { checkoutQuery, DEFAULT_CHECKOUT } from "@/lib/checkout";
@@ -100,6 +100,11 @@ function StrategiesBoard() {
               <Legend road />
             </Card>
           </div>
+
+          <Card icon={<Slash className="h-4 w-4" />} title="Palitinhos">
+            <CockroachRoadMap rounds={rounds} />
+            <SlashLegend />
+          </Card>
         </>
       )}
 
@@ -189,6 +194,18 @@ function Card({ icon, title, children }: { icon: ReactNode; title: string; child
       </div>
       {children}
     </section>
+  );
+}
+
+function SlashLegend() {
+  const slash = (cls: string) => (
+    <span className={cn("h-[2.5px] w-3 -rotate-[55deg] rounded-full", cls)} />
+  );
+  return (
+    <div className="mt-2 flex items-center justify-center gap-3.5 text-[0.625rem] font-bold text-muted-foreground">
+      <span className="flex items-center gap-1">{slash("bg-[#ef4444]")} Repete</span>
+      <span className="flex items-center gap-1">{slash("bg-[#3b82f6]")} Quebra</span>
+    </div>
   );
 }
 
