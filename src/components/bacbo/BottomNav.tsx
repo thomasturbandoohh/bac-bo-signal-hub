@@ -1,11 +1,12 @@
 import { memo } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { Bot, Grid3x3, UserRound } from "lucide-react";
+import { Bot, Grid3x3, UserRound, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
   { to: "/robos", label: "Robôs", icon: Bot },
   { to: "/estrategias", label: "Estratégias", icon: Grid3x3 },
+  { to: "/comunidade", label: "Comunidade", icon: Users },
   { to: "/perfil", label: "Perfil", icon: UserRound },
 ] as const;
 
