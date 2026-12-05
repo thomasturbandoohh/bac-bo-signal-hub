@@ -118,30 +118,32 @@ function StrategiesBoard() {
 function ProOnly() {
   const price = (useQuery(checkoutQuery).data ?? DEFAULT_CHECKOUT).price_kz;
   return (
-    <div className="space-y-3 sm:space-y-3.5">
+    <div className="flex min-h-[calc(100dvh-11rem)] flex-col gap-3 sm:gap-3.5">
       <header className="pt-1">
         <h1 className="font-display text-xl font-black tracking-tight sm:text-2xl">Estratégias</h1>
         <p className="text-xs font-semibold text-muted-foreground">Histórico da mesa e roadmap</p>
       </header>
-      <section className="glass-premium relative flex flex-col items-center overflow-hidden rounded-xl px-5 py-10 text-center">
-        <div
-          aria-hidden="true"
-          className="absolute -top-20 left-1/2 h-44 w-44 -translate-x-1/2 rounded-full bg-tie/20 blur-3xl"
-        />
-        <span className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-tie/40 bg-tie/10 text-tie-glow">
-          <Lock className="h-5 w-5" />
-        </span>
-        <h2 className="relative mt-3 font-display text-base font-black">Exclusivo do Pro</h2>
-        <p className="relative mt-1 max-w-[270px] text-xs text-muted-foreground">
-          O histórico da mesa e o roadmap ao vivo estão disponíveis só para membros Pro.
-        </p>
-        <Link
-          to="/plano"
-          className="relative mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-tie-glow to-tie px-6 font-display text-sm font-black uppercase tracking-wider text-background shadow-[0_12px_30px_-12px_var(--tie)]"
-        >
-          <Crown className="h-4 w-4" /> Ativar Pro · {formatKz(price)}
-        </Link>
-      </section>
+      <div className="flex flex-1 items-center justify-center pb-10">
+        <section className="glass-premium relative mx-auto flex w-full max-w-md flex-col items-center overflow-hidden rounded-xl px-5 py-10 text-center">
+          <div
+            aria-hidden="true"
+            className="absolute -top-20 left-1/2 h-44 w-44 -translate-x-1/2 rounded-full bg-tie/20 blur-3xl"
+          />
+          <span className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-tie/40 bg-tie/10 text-tie-glow">
+            <Lock className="h-5 w-5" />
+          </span>
+          <h2 className="relative mt-3 font-display text-base font-black">Exclusivo do Pro</h2>
+          <p className="relative mt-1 max-w-[270px] text-xs text-muted-foreground">
+            O histórico da mesa e o roadmap ao vivo estão disponíveis só para membros Pro.
+          </p>
+          <Link
+            to="/plano"
+            className="relative mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-tie-glow to-tie px-6 font-display text-sm font-black uppercase tracking-wider text-background shadow-[0_12px_30px_-12px_var(--tie)]"
+          >
+            <Crown className="h-4 w-4" /> Ativar Pro · {formatKz(price)}
+          </Link>
+        </section>
+      </div>
     </div>
   );
 }
