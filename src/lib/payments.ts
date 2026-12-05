@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { proofProblem } from "./plan";
+import { proofExt, proofProblem, proofType } from "./plan";
 
 export type PaymentRequest = Database["public"]["Tables"]["payment_requests"]["Row"];
 export type PaymentMethod = "referencia" | "qr";
@@ -54,17 +54,31 @@ export async function sendPaymentProof(
 ) {
   const problem = proofProblem(file);
   if (problem) throw new Error(problem);
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const path = `${userId}/${Date.now()}.${ext || "jpg"}`;
+  const type = proofType(file)!;
+  const path = `${userId}/${Date.now()}.${proofExt(type)}`;
   const up = await supabase.storage
     .from(BUCKET)
-    .upload(path, file, { contentType: file.type, upsert: false });
-  if (up.error) throw new Error("Não foi possível enviar o comprovativo. Tenta de novo.");
+    .upload(path, file, { contentType: type, upsert: false });
+  if (up.error) {
+    console.error("Payment proof upload failed", up.error);
+    const msg = up.error.message.toLowerCase();
+    if (msg.includes("bucket not found"))
+      throw new Error(
+        "O envio ainda não está ativo. O administrador precisa de correr o docs/plano-pro.sql.",
+      );
+    if (msg.includes("mime") || msg.includes("type"))
+      throw new Error("Este tipo de ficheiro não é aceite. Envia uma foto ou um PDF.");
+    if (msg.includes("size") || msg.includes("large"))
+      throw new Error("O ficheiro é muito grande. Máximo 5 MB.");
+    throw new Error("Não foi possível enviar o comprovativo. Tenta de novo.");
+  }
   const { error } = await supabase
     .from("payment_requests")
     .insert({ user_id: userId, method, amount, proof_path: path });
   if (error) {
     if (error.code === "23505") throw new Error("Já tens um comprovativo em análise.");
+    console.error("Payment request insert failed", error);
+    await supabase.storage.from(BUCKET).remove([path]);
     throw new Error("Não foi possível registar o pagamento. Tenta de novo.");
   }
 }

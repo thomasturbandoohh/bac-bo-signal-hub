@@ -15,10 +15,13 @@ export const PROOF_TYPES = [
 ];
 
 const DAY = 86_400_000;
+export const TRIAL_DAYS = 7;
 
 export interface PlanFacts {
   plan?: string | null;
   trial_ends_at?: string | null;
+  /** When the account was created; the free week counts from here if no end date was saved. */
+  created_at?: string | null;
 }
 
 export interface PlanState {
@@ -37,7 +40,11 @@ export function planState(
   now = Date.now(),
 ): PlanState {
   const isPro = p?.plan === "pro";
-  const ends = p?.trial_ends_at ? Date.parse(p.trial_ends_at) : NaN;
+  const ends = p?.trial_ends_at
+    ? Date.parse(p.trial_ends_at)
+    : p?.created_at
+      ? Date.parse(p.created_at) + TRIAL_DAYS * DAY
+      : NaN;
   const left = Number.isFinite(ends) ? ends - now : 0;
   const onTrial = !isPro && left > 0;
   return {
@@ -51,10 +58,36 @@ export function planState(
 export const formatKz = (n: number) => `${n.toLocaleString("pt-PT").replace(/\s/g, ".")} Kz`;
 
 /** Why a proof file is refused, or null when it may be sent. */
-export function proofProblem(file: { size: number; type: string }): string | null {
-  if (!PROOF_TYPES.includes(file.type))
-    return "Envia uma foto (JPG, PNG) ou um PDF do comprovativo.";
+export function proofProblem(file: { size: number; type: string; name?: string }): string | null {
+  if (!proofType(file)) return "Envia uma foto (JPG, PNG) ou um PDF do comprovativo.";
   if (file.size > MAX_PROOF_BYTES) return "O ficheiro é muito grande. Máximo 5 MB.";
   if (file.size === 0) return "O ficheiro está vazio.";
   return null;
+}
+
+const EXT_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+};
+
+/**
+ * The real type of a proof file. Some phones send PDFs with an empty or generic type
+ * ("application/octet-stream", "application/x-pdf"), so the file extension decides then.
+ */
+export function proofType(file: { type: string; name?: string }): string | null {
+  const t = file.type.toLowerCase();
+  if (PROOF_TYPES.includes(t)) return t;
+  if (t === "application/x-pdf" || t === "application/acrobat") return "application/pdf";
+  if (t === "image/jpg") return "image/jpeg";
+  const ext = (file.name ?? "").split(".").pop()?.toLowerCase() ?? "";
+  return EXT_TYPES[ext] ?? null;
+}
+
+/** File extension that matches the proof's real type. */
+export function proofExt(type: string) {
+  return Object.entries(EXT_TYPES).find(([, t]) => t === type)?.[0] ?? "jpg";
 }

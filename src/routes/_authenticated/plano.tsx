@@ -284,7 +284,7 @@ function Checkout({
         <input
           ref={fileRef}
           type="file"
-          accept="image/*,application/pdf"
+          accept="image/*,application/pdf,.pdf"
           className="hidden"
           onChange={onPick}
         />

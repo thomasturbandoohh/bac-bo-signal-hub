@@ -35,7 +35,7 @@ begin
   return new;
 end $$;
 
--- Contas já aprovadas ganham 7 dias a partir de agora (o admin entra sempre, sem precisar do Pro).
+-- Contas aprovadas sem data de fim ganham 7 dias a partir de agora (o admin entra sempre, sem precisar do Pro).
 update public.profiles set trial_ends_at = now() + interval '7 days'
   where status = 'approved' and trial_ends_at is null;
 
@@ -46,7 +46,9 @@ returns boolean language sql stable security definer set search_path = public as
   select exists (
     select 1 from public.profiles
     where id = _user_id and status = 'approved'
-      and (plan = 'pro' or trial_ends_at > now() or public.has_role(_user_id, 'admin'))
+      and (plan = 'pro'
+           or coalesce(trial_ends_at, created_at + interval '7 days') > now()
+           or public.has_role(_user_id, 'admin'))
   )
 $$;
 
@@ -174,3 +176,17 @@ create policy "Users read own payment proof, admins all" on storage.objects for 
     bucket_id = 'payment-proofs'
     and ((storage.foldername(name))[1] = auth.uid()::text or public.has_role(auth.uid(), 'admin'))
   );
+
+-- 4. Teste grátis também para contas criadas já aprovadas (sem passar por "pendente").
+create or replace function public.start_free_week()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status = 'approved' and new.trial_ends_at is null then
+    new.trial_ends_at := now() + interval '7 days';
+  end if;
+  return new;
+end $$;
+drop trigger if exists start_free_week on public.profiles;
+create trigger start_free_week before insert on public.profiles
+  for each row execute function public.start_free_week();
+revoke execute on function public.start_free_week() from public, anon, authenticated;
