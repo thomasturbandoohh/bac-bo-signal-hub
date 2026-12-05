@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowUp, Crown, Loader2, Sparkles, Trash2 } from "lucide-react";
+import { ArrowUp, Crown, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   clearAstraHistory,
@@ -10,6 +10,8 @@ import {
   sendAstraMessage,
   type AstraState,
 } from "@/lib/astra.functions";
+import { Emoji3D } from "@/components/bacbo/Scoreboard";
+import robotEmoji from "@/assets/emoji/robot.webp";
 import { ASTRA_MAX_INPUT, type AstraMessage } from "@/lib/astra";
 import { cn } from "@/lib/utils";
 
@@ -91,7 +93,7 @@ function ChatPage() {
       <header className="flex items-start justify-between gap-3 pt-1">
         <div>
           <h1 className="flex items-center gap-2 font-display text-xl font-black tracking-tight sm:text-2xl">
-            <Sparkles className="h-5 w-5 text-player-glow" aria-hidden="true" /> Astra
+            <Emoji3D src={robotEmoji} size={26} /> Astra
           </h1>
           <p className="text-xs font-semibold text-muted-foreground">
             Analista de IA da plataforma · estratégia, banca e dúvidas
@@ -214,9 +216,9 @@ function AllowanceBadge({ allowance }: { allowance: AstraState["allowance"] }) {
 function Welcome({ onPick, disabled }: { onPick: (text: string) => void; disabled: boolean }) {
   return (
     <div className="glass-premium flex flex-col items-center rounded-xl px-5 py-8 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-player/40 bg-player/10 text-player-glow">
-        <Sparkles className="h-5 w-5" />
-      </span>
+      <div className="glass-icon h-14 w-14">
+        <Emoji3D src={robotEmoji} size={38} className="animate-bob" />
+      </div>
       <h2 className="mt-3 font-display text-base font-black">Olá, sou o Astra</h2>
       <p className="mt-1 max-w-[300px] text-xs text-muted-foreground">
         Leio a mesa ao vivo, faço as contas da tua banca e pesquiso na internet quando é preciso.
@@ -264,7 +266,7 @@ function Thinking() {
   return (
     <div className="flex justify-start">
       <div className="glass-premium flex items-center gap-2 rounded-2xl rounded-bl-md px-3.5 py-2.5 text-xs text-muted-foreground">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" /> O Astra está a analisar…
+        <Emoji3D src={robotEmoji} size={18} className="animate-bob" /> O Astra está a analisar…
       </div>
     </div>
   );
