@@ -3,8 +3,8 @@
  * Pure rules (unit-tested); the database enforces the same thing in `is_approved`.
  */
 export const PRO_PRICE_KZ = 10_000;
-export const PAYMENT_ENTITY = "956125296";
-export const PAYMENT_REFERENCE = "10116";
+export const PAYMENT_ENTITY = "10116";
+export const PAYMENT_REFERENCE = "956125296";
 export const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 export const PROOF_TYPES = [
   "image/jpeg",

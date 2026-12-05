@@ -9,6 +9,7 @@ import {
   Clock,
   Copy,
   Crown,
+  Download,
   FileCheck2,
   Landmark,
   Loader2,
@@ -20,7 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/bacbo/Logo";
-import { PAYMENT_QR } from "@/components/bacbo/payment-qr";
+import { PAYMENT_ACCOUNT, PAYMENT_HOLDER, PAYMENT_QR } from "@/components/bacbo/payment-qr";
 import { signOutEverywhere } from "@/lib/auth-helpers";
 import { myPaymentQuery, sendPaymentProof, type PaymentMethod } from "@/lib/payments";
 import {
@@ -462,14 +463,60 @@ function QrDetails() {
     );
   }
   return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="rounded-2xl bg-white p-3 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.9)]">
-        <img src={PAYMENT_QR} alt="QR code de pagamento" className="h-52 w-52 object-contain" />
+    <div className="space-y-3">
+      <div className="overflow-hidden rounded-2xl bg-black/25 ring-1 ring-white/[0.06]">
+        <div className="flex items-center justify-between px-4 pt-3.5">
+          <span className="text-[0.625rem] font-black uppercase tracking-[0.18em] text-tie-glow">
+            Escanear para pagar
+          </span>
+          <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[0.625rem] font-bold text-white/70">
+            PayPay
+          </span>
+        </div>
+        <div className="flex justify-center px-4 py-4">
+          <div className="rounded-[1.25rem] bg-white p-2.5 shadow-[0_22px_45px_-22px_rgba(0,0,0,0.95)] ring-1 ring-tie/30">
+            <img
+              src={PAYMENT_QR}
+              alt="QR code PayPay para pagar o Pro"
+              width={224}
+              height={224}
+              className="block h-56 w-56 [image-rendering:pixelated]"
+            />
+          </div>
+        </div>
+        <div className="divide-y divide-white/[0.06] border-t border-white/[0.06]">
+          <div className="flex items-center justify-between px-4 py-2.5 text-xs">
+            <span className="text-muted-foreground">Titular</span>
+            <span className="font-bold">{PAYMENT_HOLDER}</span>
+          </div>
+          <div className="flex items-center justify-between px-4 py-2.5 text-xs">
+            <span className="text-muted-foreground">Conta</span>
+            <span className="font-bold tabular-nums">{PAYMENT_ACCOUNT}</span>
+          </div>
+          <div className="flex items-center justify-between px-4 py-2.5 text-xs">
+            <span className="text-muted-foreground">Montante</span>
+            <span className="font-display text-sm font-black text-tie-glow">
+              {formatKz(PRO_PRICE_KZ)}
+            </span>
+          </div>
+        </div>
       </div>
-      <p className="text-center text-[0.6875rem] text-muted-foreground">
-        Lê o QR com a app de pagamento e confirma{" "}
-        <b className="text-white/80">{formatKz(PRO_PRICE_KZ)}</b>.
-      </p>
+      <a
+        href={PAYMENT_QR}
+        download="bac-bo-live-pagamento-qr.png"
+        className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-white/[0.06] text-xs font-bold ring-1 ring-white/10 transition-colors hover:bg-white/[0.1]"
+      >
+        <Download className="h-4 w-4" /> Guardar QR na galeria
+      </a>
+      <ol className="space-y-1 px-1 text-[0.6875rem] leading-relaxed text-muted-foreground">
+        <li>
+          1. Abre a app <b className="text-white/80">PayPay</b> e escolhe ler QR.
+        </li>
+        <li>2. A pagar neste telemóvel? Guarda o QR e carrega-o da galeria.</li>
+        <li>
+          3. Confirma o titular e paga <b className="text-white/80">{formatKz(PRO_PRICE_KZ)}</b>.
+        </li>
+      </ol>
     </div>
   );
 }
