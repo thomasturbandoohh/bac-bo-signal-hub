@@ -49,3 +49,4 @@ use the editor.
 - Liquid glass, water and dice looks are `@utility` classes in `src/styles.css` (`liquid-glass`, `glass-icon`, `pane-*`, `die-*`) plus the shared `Water` component (seamless wave layers; the board shows water low and no numbers except while a signal is open), so cards stay consistent and themeable.
 - Results are scored once in `RobotProvider` (`useRobot().results`); `/historico` only formats them (`signal-history.ts`).
 - Background sync: owner's pg_cron calls the sync-live-table job with `SYNC_JOB_SECRET` (no Lovable scheduler here).
+- Plano Pro: `is_approved` also requires `plan = 'pro'`, a running free week (`trial_ends_at`, set when the account is approved) or admin; plan fields change only through admins (`protect_profile_fields`) and the admin-only `review_payment` RPC, which approves a `payment_requests` proof (private `payment-proofs` bucket). Schema lives in `docs/plano-pro.sql`, run by the owner in Supabase.

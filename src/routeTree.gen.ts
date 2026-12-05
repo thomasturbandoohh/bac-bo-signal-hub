@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedApprovedRouteRouteImport } from './routes/_authenticated/_approved/route'
+import { Route as AuthenticatedPlanoRouteImport } from './routes/_authenticated/plano'
 import { Route as AuthenticatedApprovedAdminRouteImport } from './routes/_authenticated/_approved/admin'
 import { Route as AuthenticatedApprovedEstrategiasRouteImport } from './routes/_authenticated/_approved/estrategias'
 import { Route as AuthenticatedApprovedPerfilRouteImport } from './routes/_authenticated/_approved/perfil'
@@ -38,6 +39,11 @@ const AuthenticatedApprovedRouteRoute =
     id: '/_approved',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPlanoRoute = AuthenticatedPlanoRouteImport.update({
+  id: '/plano',
+  path: '/plano',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedApprovedAdminRoute =
   AuthenticatedApprovedAdminRouteImport.update({
     id: '/admin',
@@ -72,6 +78,7 @@ const ApiPublicJobsSyncLiveTableRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/plano': typeof AuthenticatedPlanoRoute
   '/admin': typeof AuthenticatedApprovedAdminRoute
   '/estrategias': typeof AuthenticatedApprovedEstrategiasRoute
   '/perfil': typeof AuthenticatedApprovedPerfilRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/plano': typeof AuthenticatedPlanoRoute
   '/admin': typeof AuthenticatedApprovedAdminRoute
   '/estrategias': typeof AuthenticatedApprovedEstrategiasRoute
   '/perfil': typeof AuthenticatedApprovedPerfilRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/_approved': typeof AuthenticatedApprovedRouteRouteWithChildren
+  '/_authenticated/plano': typeof AuthenticatedPlanoRoute
   '/_authenticated/_approved/admin': typeof AuthenticatedApprovedAdminRoute
   '/_authenticated/_approved/estrategias': typeof AuthenticatedApprovedEstrategiasRoute
   '/_authenticated/_approved/perfil': typeof AuthenticatedApprovedPerfilRoute
@@ -104,6 +113,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/plano'
     | '/admin'
     | '/estrategias'
     | '/perfil'
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/plano'
     | '/admin'
     | '/estrategias'
     | '/perfil'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/_approved'
+    | '/_authenticated/plano'
     | '/_authenticated/_approved/admin'
     | '/_authenticated/_approved/estrategias'
     | '/_authenticated/_approved/perfil'
@@ -166,6 +178,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedApprovedRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/plano': {
+      id: '/_authenticated/plano'
+      path: '/plano'
+      fullPath: '/plano'
+      preLoaderRoute: typeof AuthenticatedPlanoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/_approved/admin': {
@@ -229,10 +248,12 @@ const AuthenticatedApprovedRouteRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedApprovedRouteRoute: typeof AuthenticatedApprovedRouteRouteWithChildren
+  AuthenticatedPlanoRoute: typeof AuthenticatedPlanoRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedApprovedRouteRoute: AuthenticatedApprovedRouteRouteWithChildren,
+  AuthenticatedPlanoRoute: AuthenticatedPlanoRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

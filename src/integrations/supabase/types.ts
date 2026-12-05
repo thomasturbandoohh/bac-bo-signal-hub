@@ -80,6 +80,42 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_requests: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          method: string
+          proof_path: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method: string
+          proof_path: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          proof_path?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -87,7 +123,10 @@ export type Database = {
           email: string
           id: string
           name: string
+          plan: string
+          pro_since: string | null
           status: Database["public"]["Enums"]["account_status"]
+          trial_ends_at: string | null
           updated_at: string
         }
         Insert: {
@@ -96,7 +135,10 @@ export type Database = {
           email?: string
           id: string
           name?: string
+          plan?: string
+          pro_since?: string | null
           status?: Database["public"]["Enums"]["account_status"]
+          trial_ends_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -105,7 +147,10 @@ export type Database = {
           email?: string
           id?: string
           name?: string
+          plan?: string
+          pro_since?: string | null
           status?: Database["public"]["Enums"]["account_status"]
+          trial_ends_at?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -214,6 +259,7 @@ export type Database = {
         Returns: boolean
       }
       is_approved: { Args: { _user_id: string }; Returns: boolean }
+      review_payment: { Args: { _approve: boolean; _id: string }; Returns: undefined }
     }
     Enums: {
       account_status: "pending" | "approved" | "rejected" | "blocked"

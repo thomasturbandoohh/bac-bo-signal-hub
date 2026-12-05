@@ -14,6 +14,7 @@ import { RobotProvider } from "@/lib/robot-context";
 import { avatarUrlQuery } from "@/lib/avatar";
 import { myAccountQuery } from "@/lib/queries";
 import type { AccountNotice } from "@/lib/auth-helpers";
+import { planState } from "@/lib/plan";
 
 export const Route = createFileRoute("/_authenticated/_approved")({
   beforeLoad: async ({ context }) => {
@@ -26,6 +27,8 @@ export const Route = createFileRoute("/_authenticated/_approved")({
       // /auth signs the session out when it receives a status notice.
       throw redirect({ to: "/auth", search: { status: noticeFor(profile?.status) } });
     }
+    // Free week over and no Pro yet: send to the checkout (the database enforces it too).
+    if (!planState(profile, isAdmin).hasAccess) throw redirect({ to: "/plano" });
     // Warm the profile photo in the background; never hold the tab switch for it.
     if (profile.avatar_url) {
       void context.queryClient.prefetchQuery(avatarUrlQuery(profile.avatar_url));
@@ -55,6 +58,8 @@ function ApprovedLayout() {
         search: { status: noticeFor(data.profile?.status) },
         replace: true,
       });
+    } else if (data && !planState(data.profile, data.isAdmin).hasAccess) {
+      void navigate({ to: "/plano", replace: true });
     }
   }, [data, navigate]);
 
