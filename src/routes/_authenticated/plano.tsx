@@ -21,17 +21,10 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/bacbo/Logo";
-import { PAYMENT_ACCOUNT, PAYMENT_HOLDER, PAYMENT_QR } from "@/components/bacbo/payment-qr";
 import { signOutEverywhere } from "@/lib/auth-helpers";
 import { myPaymentQuery, sendPaymentProof, type PaymentMethod } from "@/lib/payments";
-import {
-  formatKz,
-  PAYMENT_ENTITY,
-  PAYMENT_REFERENCE,
-  planState,
-  PRO_PRICE_KZ,
-  proofProblem,
-} from "@/lib/plan";
+import { checkoutQuery, DEFAULT_CHECKOUT, qrSrc, type CheckoutConfig } from "@/lib/checkout";
+import { formatKz, planState, proofProblem } from "@/lib/plan";
 import { myAccountQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
@@ -53,13 +46,6 @@ export const Route = createFileRoute("/_authenticated/plano")({
   component: CheckoutPage,
 });
 
-const BENEFITS = [
-  "Sinais do robô em tempo real",
-  "Estratégias, histórico e roadmap da mesa",
-  "Placar de greens, reds e sequências",
-  "Acesso vitalício, sem mensalidades",
-];
-
 function CheckoutPage() {
   const ctx = Route.useRouteContext();
   const { data: account } = useQuery(myAccountQuery(ctx.user.id));
@@ -67,6 +53,7 @@ function CheckoutPage() {
   const isAdmin = account?.isAdmin ?? ctx.isAdmin;
   const plan = planState(profile, isAdmin);
   const payment = useQuery(myPaymentQuery(ctx.user.id));
+  const cfg = useQuery(checkoutQuery).data ?? DEFAULT_CHECKOUT;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const latest = payment.data;
@@ -111,14 +98,19 @@ function CheckoutPage() {
           </button>
         </header>
 
-        <PlanHero trialDaysLeft={plan.trialDaysLeft} onTrial={plan.onTrial} isPro={plan.isPro} />
+        <PlanHero
+          cfg={cfg}
+          trialDaysLeft={plan.trialDaysLeft}
+          onTrial={plan.onTrial}
+          isPro={plan.isPro}
+        />
 
         {plan.isPro ? (
           <ProActive />
         ) : pending ? (
           <UnderReview sentAt={latest.created_at} />
         ) : (
-          <Checkout userId={ctx.user.id} rejected={latest?.status === "rejected"} />
+          <Checkout cfg={cfg} userId={ctx.user.id} rejected={latest?.status === "rejected"} />
         )}
 
         <p className="flex items-center justify-center gap-1.5 text-center text-[0.6875rem] text-muted-foreground">
@@ -131,10 +123,12 @@ function CheckoutPage() {
 }
 
 function PlanHero({
+  cfg,
   onTrial,
   trialDaysLeft,
   isPro,
 }: {
+  cfg: CheckoutConfig;
   onTrial: boolean;
   trialDaysLeft: number;
   isPro: boolean;
@@ -150,7 +144,7 @@ function PlanHero({
           <span className="inline-flex items-center gap-1.5 rounded-full border border-tie/40 bg-tie/15 px-2.5 py-1 text-[0.625rem] font-black uppercase tracking-[0.18em] text-tie-glow">
             <Crown className="h-3 w-3" /> Plano Pro
           </span>
-          <h1 className="mt-3 font-display text-2xl font-black tracking-tight">Bac Bo Live Pro</h1>
+          <h1 className="mt-3 font-display text-2xl font-black tracking-tight">{cfg.title}</h1>
           <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
             {isPro
               ? "O teu acesso é vitalício."
@@ -161,15 +155,15 @@ function PlanHero({
         </div>
         <div className="text-right">
           <p className="font-display text-2xl font-black leading-none text-tie-glow tabular-nums">
-            {formatKz(PRO_PRICE_KZ)}
+            {formatKz(cfg.price_kz)}
           </p>
           <p className="mt-1 text-[0.625rem] font-bold uppercase tracking-wider text-muted-foreground">
-            Pagamento único
+            {cfg.tagline}
           </p>
         </div>
       </div>
       <ul className="relative mt-4 grid gap-2 sm:grid-cols-2">
-        {BENEFITS.map((b) => (
+        {cfg.benefits.map((b) => (
           <li
             key={b}
             className="flex items-center gap-2 text-[0.8125rem] font-semibold text-white/90"
@@ -185,8 +179,19 @@ function PlanHero({
   );
 }
 
-function Checkout({ userId, rejected }: { userId: string; rejected: boolean }) {
-  const [method, setMethod] = useState<PaymentMethod>("referencia");
+function Checkout({
+  cfg,
+  userId,
+  rejected,
+}: {
+  cfg: CheckoutConfig;
+  userId: string;
+  rejected: boolean;
+}) {
+  const both = cfg.show_reference && cfg.show_qr;
+  const [picked, setPicked] = useState<PaymentMethod>("referencia");
+  const method: PaymentMethod = both ? picked : cfg.show_qr ? "qr" : "referencia";
+  const setMethod = setPicked;
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -219,7 +224,7 @@ function Checkout({ userId, rejected }: { userId: string; rejected: boolean }) {
     if (!file) return;
     setSending(true);
     try {
-      await sendPaymentProof(userId, method, file);
+      await sendPaymentProof(userId, method, file, cfg.price_kz);
       toast.success("Comprovativo enviado! Vamos analisar o teu pagamento.");
       await queryClient.invalidateQueries({ queryKey: myPaymentQuery(userId).queryKey });
     } catch (err) {
@@ -241,23 +246,25 @@ function Checkout({ userId, rejected }: { userId: string; rejected: boolean }) {
         </div>
       )}
 
-      <Step n={1} title="Escolhe como pagar">
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Forma de pagamento">
-          <MethodCard
-            active={method === "referencia"}
-            onClick={() => setMethod("referencia")}
-            icon={<Landmark className="h-5 w-5" />}
-            title="Referência"
-            hint="Multicaixa, ATM ou banco"
-          />
-          <MethodCard
-            active={method === "qr"}
-            onClick={() => setMethod("qr")}
-            icon={<QrCode className="h-5 w-5" />}
-            title="QR Code"
-            hint="Lê com a app"
-          />
-        </div>
+      <Step n={1} title={both ? "Escolhe como pagar" : "Faz o pagamento"}>
+        {both && (
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Forma de pagamento">
+            <MethodCard
+              active={method === "referencia"}
+              onClick={() => setMethod("referencia")}
+              icon={<Landmark className="h-5 w-5" />}
+              title="Referência"
+              hint="Multicaixa, ATM ou banco"
+            />
+            <MethodCard
+              active={method === "qr"}
+              onClick={() => setMethod("qr")}
+              icon={<QrCode className="h-5 w-5" />}
+              title="QR Code"
+              hint="Lê com a app"
+            />
+          </div>
+        )}
 
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -266,9 +273,9 @@ function Checkout({ userId, rejected }: { userId: string; rejected: boolean }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.18 }}
-            className="mt-3"
+            className={both ? "mt-3" : undefined}
           >
-            {method === "referencia" ? <ReferenceDetails /> : <QrDetails />}
+            {method === "referencia" ? <ReferenceDetails cfg={cfg} /> : <QrDetails cfg={cfg} />}
           </motion.div>
         </AnimatePresence>
       </Step>
@@ -403,13 +410,13 @@ function MethodCard({
   );
 }
 
-function ReferenceDetails() {
+function ReferenceDetails({ cfg }: { cfg: CheckoutConfig }) {
   return (
     <div className="space-y-2">
       <div className="divide-y divide-white/[0.06] rounded-xl bg-black/25 ring-1 ring-white/[0.06]">
-        <CopyRow label="Entidade" value={PAYMENT_ENTITY} />
-        <CopyRow label="Referência" value={PAYMENT_REFERENCE} />
-        <CopyRow label="Montante" value={formatKz(PRO_PRICE_KZ)} copy={String(PRO_PRICE_KZ)} />
+        <CopyRow label="Entidade" value={cfg.entity} />
+        <CopyRow label="Referência" value={cfg.reference} />
+        <CopyRow label="Montante" value={formatKz(cfg.price_kz)} copy={String(cfg.price_kz)} />
       </div>
       <p className="px-1 text-[0.6875rem] leading-relaxed text-muted-foreground">
         No Multicaixa Express, ATM ou app do banco: <b className="text-white/80">Pagamentos</b> →{" "}
@@ -451,17 +458,8 @@ function CopyRow({ label, value, copy }: { label: string; value: string; copy?: 
   );
 }
 
-function QrDetails() {
-  if (!PAYMENT_QR) {
-    return (
-      <div className="rounded-xl bg-black/25 p-4 text-center ring-1 ring-white/[0.06]">
-        <QrCode className="mx-auto h-8 w-8 text-muted-foreground" />
-        <p className="mt-2 text-xs font-semibold text-muted-foreground">
-          O QR code fica disponível em breve. Por agora, paga por referência.
-        </p>
-      </div>
-    );
-  }
+function QrDetails({ cfg }: { cfg: CheckoutConfig }) {
+  const PAYMENT_QR = qrSrc(cfg);
   return (
     <div className="space-y-3">
       <div className="overflow-hidden rounded-2xl bg-black/25 ring-1 ring-white/[0.06]">
@@ -485,18 +483,22 @@ function QrDetails() {
           </div>
         </div>
         <div className="divide-y divide-white/[0.06] border-t border-white/[0.06]">
-          <div className="flex items-center justify-between px-4 py-2.5 text-xs">
-            <span className="text-muted-foreground">Titular</span>
-            <span className="font-bold">{PAYMENT_HOLDER}</span>
-          </div>
-          <div className="flex items-center justify-between px-4 py-2.5 text-xs">
-            <span className="text-muted-foreground">Conta</span>
-            <span className="font-bold tabular-nums">{PAYMENT_ACCOUNT}</span>
-          </div>
+          {cfg.holder && (
+            <div className="flex items-center justify-between px-4 py-2.5 text-xs">
+              <span className="text-muted-foreground">Titular</span>
+              <span className="font-bold">{cfg.holder}</span>
+            </div>
+          )}
+          {cfg.account && (
+            <div className="flex items-center justify-between px-4 py-2.5 text-xs">
+              <span className="text-muted-foreground">Conta</span>
+              <span className="font-bold tabular-nums">{cfg.account}</span>
+            </div>
+          )}
           <div className="flex items-center justify-between px-4 py-2.5 text-xs">
             <span className="text-muted-foreground">Montante</span>
             <span className="font-display text-sm font-black text-tie-glow">
-              {formatKz(PRO_PRICE_KZ)}
+              {formatKz(cfg.price_kz)}
             </span>
           </div>
         </div>
@@ -514,7 +516,7 @@ function QrDetails() {
         </li>
         <li>2. A pagar neste telemóvel? Guarda o QR e carrega-o da galeria.</li>
         <li>
-          3. Confirma o titular e paga <b className="text-white/80">{formatKz(PRO_PRICE_KZ)}</b>.
+          3. Confirma o titular e paga <b className="text-white/80">{formatKz(cfg.price_kz)}</b>.
         </li>
       </ol>
     </div>

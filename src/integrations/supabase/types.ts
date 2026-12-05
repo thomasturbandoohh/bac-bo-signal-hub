@@ -80,6 +80,54 @@ export type Database = {
         }
         Relationships: []
       }
+      checkout_settings: {
+        Row: {
+          account: string
+          benefits: string[]
+          entity: string
+          holder: string
+          id: number
+          price_kz: number
+          qr_url: string | null
+          reference: string
+          show_qr: boolean
+          show_reference: boolean
+          tagline: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          account?: string
+          benefits?: string[]
+          entity?: string
+          holder?: string
+          id?: number
+          price_kz?: number
+          qr_url?: string | null
+          reference?: string
+          show_qr?: boolean
+          show_reference?: boolean
+          tagline?: string
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          account?: string
+          benefits?: string[]
+          entity?: string
+          holder?: string
+          id?: number
+          price_kz?: number
+          qr_url?: string | null
+          reference?: string
+          show_qr?: boolean
+          show_reference?: boolean
+          tagline?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       payment_requests: {
         Row: {
           amount: number

@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { PRO_PRICE_KZ, proofProblem } from "./plan";
+import { proofProblem } from "./plan";
 
 export type PaymentRequest = Database["public"]["Tables"]["payment_requests"]["Row"];
 export type PaymentMethod = "referencia" | "qr";
@@ -46,7 +46,12 @@ export const allPaymentsQuery = queryOptions({
 });
 
 /** Uploads the proof to the user's private folder and opens a pending request. */
-export async function sendPaymentProof(userId: string, method: PaymentMethod, file: File) {
+export async function sendPaymentProof(
+  userId: string,
+  method: PaymentMethod,
+  file: File,
+  amount: number,
+) {
   const problem = proofProblem(file);
   if (problem) throw new Error(problem);
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -57,7 +62,7 @@ export async function sendPaymentProof(userId: string, method: PaymentMethod, fi
   if (up.error) throw new Error("Não foi possível enviar o comprovativo. Tenta de novo.");
   const { error } = await supabase
     .from("payment_requests")
-    .insert({ user_id: userId, method, amount: PRO_PRICE_KZ, proof_path: path });
+    .insert({ user_id: userId, method, amount, proof_path: path });
   if (error) {
     if (error.code === "23505") throw new Error("Já tens um comprovativo em análise.");
     throw new Error("Não foi possível registar o pagamento. Tenta de novo.");

@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export type Tone = "on" | "green" | "red";
 export type Highlights = Map<number, Tone> | null;
 
-const ROWS = 6;
+export const ROWS = 6;
 
 const FILL: Record<Outcome, string> = {
   P: "bg-[#1f6ee8]",
@@ -53,7 +53,7 @@ function Board({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-[#121722] [transform:translateZ(0)]">
+    <div className="overflow-hidden rounded-[5px] border border-white/10 bg-[#121722] [transform:translateZ(0)]">
       <div
         ref={scroller}
         onScroll={onScroll}

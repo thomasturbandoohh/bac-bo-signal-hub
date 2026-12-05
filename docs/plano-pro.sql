@@ -50,6 +50,54 @@ returns boolean language sql stable security definer set search_path = public as
   )
 $$;
 
+-- 1b. Checkout personalizável pelo admin (uma única linha, id = 1)
+create table if not exists public.checkout_settings (
+  id integer primary key default 1 check (id = 1),
+  title text not null default 'Bac Bo Live Pro',
+  tagline text not null default 'Pagamento único',
+  price_kz integer not null default 5000 check (price_kz > 0),
+  benefits text[] not null default array[
+    'Sinais do robô em tempo real',
+    'Estratégias, histórico e roadmap da mesa',
+    'Placar de greens, reds e sequências',
+    'Acesso vitalício, sem mensalidades'
+  ],
+  show_reference boolean not null default true,
+  show_qr boolean not null default true,
+  entity text not null default '10116',
+  reference text not null default '956125296',
+  holder text not null default 'Cláudio Salem',
+  account text not null default '956 125 296',
+  qr_url text,
+  updated_at timestamptz not null default now(),
+  check (show_reference or show_qr)
+);
+insert into public.checkout_settings (id) values (1) on conflict (id) do nothing;
+grant select, update on public.checkout_settings to authenticated;
+grant all on public.checkout_settings to service_role;
+alter table public.checkout_settings enable row level security;
+drop policy if exists "Signed-in users read checkout" on public.checkout_settings;
+create policy "Signed-in users read checkout" on public.checkout_settings
+  for select to authenticated using (true);
+drop policy if exists "Admins edit checkout" on public.checkout_settings;
+create policy "Admins edit checkout" on public.checkout_settings
+  for update to authenticated
+  using (public.has_role(auth.uid(), 'admin'))
+  with check (public.has_role(auth.uid(), 'admin'));
+
+-- Imagem do QR do checkout: bucket público (é um QR de pagamento), só admins carregam.
+insert into storage.buckets (id, name, public) values ('checkout-assets', 'checkout-assets', true)
+  on conflict (id) do update set public = true;
+drop policy if exists "Admins upload checkout assets" on storage.objects;
+create policy "Admins upload checkout assets" on storage.objects for insert to authenticated
+  with check (bucket_id = 'checkout-assets' and public.has_role(auth.uid(), 'admin'));
+drop policy if exists "Admins change checkout assets" on storage.objects;
+create policy "Admins change checkout assets" on storage.objects for update to authenticated
+  using (bucket_id = 'checkout-assets' and public.has_role(auth.uid(), 'admin'));
+drop policy if exists "Admins delete checkout assets" on storage.objects;
+create policy "Admins delete checkout assets" on storage.objects for delete to authenticated
+  using (bucket_id = 'checkout-assets' and public.has_role(auth.uid(), 'admin'));
+
 -- 2. Pedidos de pagamento (caixa de comprovativos do admin)
 create table if not exists public.payment_requests (
   id uuid primary key default gen_random_uuid(),
@@ -76,7 +124,7 @@ drop policy if exists "Users send own pending payment" on public.payment_request
 create policy "Users send own pending payment" on public.payment_requests
   for insert to authenticated
   with check (
-    user_id = auth.uid() and status = 'pending' and amount = 5000
+    user_id = auth.uid() and status = 'pending' and amount = (select c.price_kz from public.checkout_settings c where c.id = 1)
     and reviewed_at is null and reviewed_by is null
     and (storage.foldername(proof_path))[1] = auth.uid()::text
   );

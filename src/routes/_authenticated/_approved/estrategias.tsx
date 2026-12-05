@@ -1,8 +1,12 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { Activity, Grid3x3, WifiOff } from "lucide-react";
-import { BeadRoad, BigRoadMap } from "@/components/bacbo/StrategyRoads";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Activity, Crown, Grid3x3, Lock, WifiOff } from "lucide-react";
+import { BeadRoad, BigRoadMap, ROWS } from "@/components/bacbo/StrategyRoads";
+import { useMyAccount } from "@/lib/account";
+import { formatKz } from "@/lib/plan";
+import { checkoutQuery, DEFAULT_CHECKOUT } from "@/lib/checkout";
+import { stableStart } from "@/lib/stable-window";
 import { mergeRounds } from "@/lib/live-table";
 import { tableHistoryQuery } from "@/lib/queries";
 import { useRobot } from "@/lib/robot-context";
@@ -25,6 +29,13 @@ const MAX_ROUNDS = 100;
 const NO_ROUNDS: ReturnType<typeof useRobot>["historyRounds"] = [];
 
 function StrategiesPage() {
+  const { profile, isAdmin } = useMyAccount();
+  // Roadmap e histórico são só para o Pro (o admin entra sempre).
+  if (!isAdmin && profile.plan !== "pro") return <ProOnly />;
+  return <StrategiesBoard />;
+}
+
+function StrategiesBoard() {
   const { historyRounds, rounds: liveRounds, liveEnabled, tableError } = useRobot();
   // Only show the table while the live API is on and sending fresh rounds.
   const online = liveEnabled && !tableError && liveRounds.length > 0;
@@ -35,7 +46,7 @@ function StrategiesPage() {
         ? mergeRounds(
             mergeRounds(stored.data?.rounds ?? NO_ROUNDS, historyRounds),
             liveRounds,
-          ).slice(-MAX_ROUNDS)
+          ).slice(-MAX_ROUNDS * 2)
         : NO_ROUNDS,
     [online, stored.data, historyRounds, liveRounds],
   );
@@ -43,8 +54,20 @@ function StrategiesPage() {
   const key = `${merged.length}:${merged[merged.length - 1]?.id ?? ""}`;
   const latest = useRef(merged);
   latest.current = merged;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const rounds = useMemo(() => latest.current, [key]);
+  // Like the game: beads keep their place and the oldest column leaves whole, never one by one.
+  const anchor = useRef<string | null>(null);
+  const rounds = useMemo(() => {
+    const all = latest.current;
+    const start = stableStart(
+      all.map((r) => r.id),
+      anchor.current,
+      MAX_ROUNDS,
+      ROWS,
+    );
+    anchor.current = all[start]?.id ?? null;
+    return all.slice(start);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
   return (
     <div className="space-y-3 sm:space-y-3.5">
@@ -83,6 +106,37 @@ function StrategiesPage() {
       <p className="px-2 text-center text-[0.6875rem] leading-relaxed text-muted-foreground/80">
         Tudo aqui é histórico observado na mesa e não garante o resultado das próximas rodadas.
       </p>
+    </div>
+  );
+}
+
+function ProOnly() {
+  const price = (useQuery(checkoutQuery).data ?? DEFAULT_CHECKOUT).price_kz;
+  return (
+    <div className="space-y-3 sm:space-y-3.5">
+      <header className="pt-1">
+        <h1 className="font-display text-xl font-black tracking-tight sm:text-2xl">Estratégias</h1>
+        <p className="text-xs font-semibold text-muted-foreground">Histórico da mesa e roadmap</p>
+      </header>
+      <section className="glass-premium relative flex flex-col items-center overflow-hidden rounded-xl px-5 py-10 text-center">
+        <div
+          aria-hidden="true"
+          className="absolute -top-20 left-1/2 h-44 w-44 -translate-x-1/2 rounded-full bg-tie/20 blur-3xl"
+        />
+        <span className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-tie/40 bg-tie/10 text-tie-glow">
+          <Lock className="h-5 w-5" />
+        </span>
+        <h2 className="relative mt-3 font-display text-base font-black">Exclusivo do Pro</h2>
+        <p className="relative mt-1 max-w-[270px] text-xs text-muted-foreground">
+          O histórico da mesa e o roadmap ao vivo estão disponíveis só para membros Pro.
+        </p>
+        <Link
+          to="/plano"
+          className="relative mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-tie-glow to-tie px-6 font-display text-sm font-black uppercase tracking-wider text-background shadow-[0_12px_30px_-12px_var(--tie)]"
+        >
+          <Crown className="h-4 w-4" /> Ativar Pro · {formatKz(price)}
+        </Link>
+      </section>
     </div>
   );
 }

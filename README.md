@@ -64,5 +64,6 @@ A pausa da API da mesa é global (`robot_settings.api_paused`): só administrado
 ## Plano Pro
 - Cada conta aprovada tem 7 dias grátis; depois só entra com o Pro (vitalício, 5.000 Kz) ou sendo admin (o admin não precisa do Pro). A regra está em `src/lib/plan.ts` e na base de dados (`is_approved`).
 - O checkout fica em `/plano`: pagamento por referência (entidade e referência em `src/lib/plan.ts`) ou QR (`src/components/bacbo/payment-qr.ts`) e envio do comprovativo.
-- Os comprovativos chegam ao separador **Pagamentos** do Painel Admin; aprovar torna a conta Pro.
+- Os comprovativos chegam ao separador **Pagamentos** do Painel Admin; aprovar torna a conta Pro. No mesmo separador, **Personalizar checkout** muda título, preço, vantagens, referência e QR (tabela `checkout_settings`).
+- O histórico da mesa e o roadmap (Estratégias) são só para Pro e admin.
 - Antes de publicar, correr `docs/plano-pro.sql` uma vez no editor SQL do Supabase.
