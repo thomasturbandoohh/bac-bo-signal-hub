@@ -128,31 +128,33 @@ function ProfilePage() {
         />
       </div>
 
-      <Link
-        to="/plano"
-        className="liquid-glass relative flex items-center gap-3 overflow-hidden rounded-[1.5rem] p-4 transition-colors hover:bg-accent/40"
-      >
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-tie/30 bg-tie/10 text-tie-glow">
-          <Crown className="h-5 w-5" />
-        </div>
-        <div className="flex-1">
-          <p className="font-semibold">{plan.isPro ? "Plano Pro" : "Ativar Pro"}</p>
-          <p className="text-xs text-muted-foreground">
-            {plan.isPro
-              ? "Acesso vitalício ativo"
-              : plan.onTrial
-                ? `Teste grátis: ${plan.trialDaysLeft} ${plan.trialDaysLeft === 1 ? "dia restante" : "dias restantes"}`
-                : "Acesso vitalício por pagamento único"}
-          </p>
-        </div>
-        {plan.isPro ? (
-          <span className="rounded-full border border-tie/30 bg-tie/10 px-2.5 py-1 text-[0.625rem] font-black uppercase tracking-wider text-tie-glow">
-            Pro
-          </span>
-        ) : (
-          <ChevronRight className="h-5 w-5 text-muted-foreground" />
-        )}
-      </Link>
+      {!isAdmin && (
+        <Link
+          to="/plano"
+          className="liquid-glass relative flex items-center gap-3 overflow-hidden rounded-[1.5rem] p-4 transition-colors hover:bg-accent/40"
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-tie/30 bg-tie/10 text-tie-glow">
+            <Crown className="h-5 w-5" />
+          </div>
+          <div className="flex-1">
+            <p className="font-semibold">{plan.isPro ? "Plano Pro" : "Ativar Pro"}</p>
+            <p className="text-xs text-muted-foreground">
+              {plan.isPro
+                ? "Acesso vitalício ativo"
+                : plan.onTrial
+                  ? `Teste grátis: ${plan.trialDaysLeft} ${plan.trialDaysLeft === 1 ? "dia restante" : "dias restantes"}`
+                  : "Acesso vitalício por pagamento único"}
+            </p>
+          </div>
+          {plan.isPro ? (
+            <span className="rounded-full border border-tie/30 bg-tie/10 px-2.5 py-1 text-[0.625rem] font-black uppercase tracking-wider text-tie-glow">
+              Pro
+            </span>
+          ) : (
+            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+          )}
+        </Link>
+      )}
 
       {isAdmin && (
         <Link

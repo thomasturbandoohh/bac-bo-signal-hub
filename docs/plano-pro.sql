@@ -35,11 +35,9 @@ begin
   return new;
 end $$;
 
--- Contas já aprovadas ganham 7 dias a partir de agora; administradores ficam Pro.
+-- Contas já aprovadas ganham 7 dias a partir de agora (o admin entra sempre, sem precisar do Pro).
 update public.profiles set trial_ends_at = now() + interval '7 days'
   where status = 'approved' and trial_ends_at is null;
-update public.profiles p set plan = 'pro', pro_since = coalesce(p.pro_since, now())
-  where exists (select 1 from public.user_roles r where r.user_id = p.id and r.role = 'admin');
 
 -- "Aprovado" passa a significar: conta aprovada E (Pro, teste ativo ou admin).
 -- Todas as políticas e funções de servidor que usam is_approved ficam protegidas pelo plano.
@@ -57,7 +55,7 @@ create table if not exists public.payment_requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   method text not null check (method in ('referencia', 'qr')),
-  amount integer not null default 10000,
+  amount integer not null default 5000,
   proof_path text not null,
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
   created_at timestamptz not null default now(),
@@ -78,7 +76,7 @@ drop policy if exists "Users send own pending payment" on public.payment_request
 create policy "Users send own pending payment" on public.payment_requests
   for insert to authenticated
   with check (
-    user_id = auth.uid() and status = 'pending' and amount = 10000
+    user_id = auth.uid() and status = 'pending' and amount = 5000
     and reviewed_at is null and reviewed_by is null
     and (storage.foldername(proof_path))[1] = auth.uid()::text
   );
@@ -103,6 +101,15 @@ begin
 end $$;
 revoke execute on function public.review_payment(uuid, boolean) from public, anon;
 grant execute on function public.review_payment(uuid, boolean) to authenticated;
+
+-- Preço do Pro: 5.000 Kz (também se o script já tiver corrido antes).
+alter table public.payment_requests alter column amount set default 5000;
+
+-- Administradores não precisam do Pro: retira-o se foi dado só por ser admin.
+update public.profiles p set plan = 'free', pro_since = null
+  where p.plan = 'pro'
+    and exists (select 1 from public.user_roles r where r.user_id = p.id and r.role = 'admin')
+    and not exists (select 1 from public.payment_requests pr where pr.user_id = p.id and pr.status = 'approved');
 
 -- 3. Comprovativos: bucket privado, cada utilizador na sua pasta, admins leem todos.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
