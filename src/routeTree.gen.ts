@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedApprovedRouteRouteImport } from './routes/_authenticated/_approved/route'
 import { Route as AuthenticatedPlanoRouteImport } from './routes/_authenticated/plano'
 import { Route as AuthenticatedApprovedAdminRouteImport } from './routes/_authenticated/_approved/admin'
+import { Route as AuthenticatedApprovedChatRouteImport } from './routes/_authenticated/_approved/chat'
 import { Route as AuthenticatedApprovedEstrategiasRouteImport } from './routes/_authenticated/_approved/estrategias'
 import { Route as AuthenticatedApprovedPerfilRouteImport } from './routes/_authenticated/_approved/perfil'
 import { Route as AuthenticatedApprovedRobosRouteImport } from './routes/_authenticated/_approved/robos'
@@ -50,6 +51,12 @@ const AuthenticatedApprovedAdminRoute =
     path: '/admin',
     getParentRoute: () => AuthenticatedApprovedRouteRoute,
   } as any)
+const AuthenticatedApprovedChatRoute =
+  AuthenticatedApprovedChatRouteImport.update({
+    id: '/chat',
+    path: '/chat',
+    getParentRoute: () => AuthenticatedApprovedRouteRoute,
+  } as any)
 const AuthenticatedApprovedEstrategiasRoute =
   AuthenticatedApprovedEstrategiasRouteImport.update({
     id: '/estrategias',
@@ -80,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/plano': typeof AuthenticatedPlanoRoute
   '/admin': typeof AuthenticatedApprovedAdminRoute
+  '/chat': typeof AuthenticatedApprovedChatRoute
   '/estrategias': typeof AuthenticatedApprovedEstrategiasRoute
   '/perfil': typeof AuthenticatedApprovedPerfilRoute
   '/robos': typeof AuthenticatedApprovedRobosRoute
@@ -90,6 +98,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/plano': typeof AuthenticatedPlanoRoute
   '/admin': typeof AuthenticatedApprovedAdminRoute
+  '/chat': typeof AuthenticatedApprovedChatRoute
   '/estrategias': typeof AuthenticatedApprovedEstrategiasRoute
   '/perfil': typeof AuthenticatedApprovedPerfilRoute
   '/robos': typeof AuthenticatedApprovedRobosRoute
@@ -103,6 +112,7 @@ export interface FileRoutesById {
   '/_authenticated/_approved': typeof AuthenticatedApprovedRouteRouteWithChildren
   '/_authenticated/plano': typeof AuthenticatedPlanoRoute
   '/_authenticated/_approved/admin': typeof AuthenticatedApprovedAdminRoute
+  '/_authenticated/_approved/chat': typeof AuthenticatedApprovedChatRoute
   '/_authenticated/_approved/estrategias': typeof AuthenticatedApprovedEstrategiasRoute
   '/_authenticated/_approved/perfil': typeof AuthenticatedApprovedPerfilRoute
   '/_authenticated/_approved/robos': typeof AuthenticatedApprovedRobosRoute
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/plano'
     | '/admin'
+    | '/chat'
     | '/estrategias'
     | '/perfil'
     | '/robos'
@@ -125,6 +136,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/plano'
     | '/admin'
+    | '/chat'
     | '/estrategias'
     | '/perfil'
     | '/robos'
@@ -137,6 +149,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_approved'
     | '/_authenticated/plano'
     | '/_authenticated/_approved/admin'
+    | '/_authenticated/_approved/chat'
     | '/_authenticated/_approved/estrategias'
     | '/_authenticated/_approved/perfil'
     | '/_authenticated/_approved/robos'
@@ -194,6 +207,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedApprovedAdminRouteImport
       parentRoute: typeof AuthenticatedApprovedRouteRoute
     }
+    '/_authenticated/_approved/chat': {
+      id: '/_authenticated/_approved/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof AuthenticatedApprovedChatRouteImport
+      parentRoute: typeof AuthenticatedApprovedRouteRoute
+    }
     '/_authenticated/_approved/estrategias': {
       id: '/_authenticated/_approved/estrategias'
       path: '/estrategias'
@@ -227,6 +247,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedApprovedRouteRouteChildren {
   AuthenticatedApprovedAdminRoute: typeof AuthenticatedApprovedAdminRoute
+  AuthenticatedApprovedChatRoute: typeof AuthenticatedApprovedChatRoute
   AuthenticatedApprovedEstrategiasRoute: typeof AuthenticatedApprovedEstrategiasRoute
   AuthenticatedApprovedPerfilRoute: typeof AuthenticatedApprovedPerfilRoute
   AuthenticatedApprovedRobosRoute: typeof AuthenticatedApprovedRobosRoute
@@ -235,6 +256,7 @@ interface AuthenticatedApprovedRouteRouteChildren {
 const AuthenticatedApprovedRouteRouteChildren: AuthenticatedApprovedRouteRouteChildren =
   {
     AuthenticatedApprovedAdminRoute: AuthenticatedApprovedAdminRoute,
+    AuthenticatedApprovedChatRoute: AuthenticatedApprovedChatRoute,
     AuthenticatedApprovedEstrategiasRoute:
       AuthenticatedApprovedEstrategiasRoute,
     AuthenticatedApprovedPerfilRoute: AuthenticatedApprovedPerfilRoute,
