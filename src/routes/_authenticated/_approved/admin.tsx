@@ -8,6 +8,8 @@ import {
   Ban,
   Check,
   ChevronDown,
+  ChevronRight,
+  Crown,
   ExternalLink,
   ImageUp,
   Inbox,
@@ -42,8 +44,16 @@ import { connectLiveTable } from "@/lib/live-table.functions";
 import { liveTableQuery } from "@/lib/queries";
 import { Avatar } from "@/components/bacbo/Avatar";
 import { allProfilesQuery, settingsQuery, type Profile } from "@/lib/queries";
-import { allPaymentsQuery, proofUrl, reviewPayment, type PaymentRequest } from "@/lib/payments";
-import { formatKz, PRO_AVAILABLE } from "@/lib/plan";
+import {
+  allPaymentsQuery,
+  proUsersQuery,
+  reviewPayment,
+  setUserPro,
+  type PaymentRequest,
+  type ProUser,
+} from "@/lib/payments";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { planState, PRO_AVAILABLE } from "@/lib/plan";
 import { useRobot } from "@/lib/robot-context";
 import { feedErrorMessage } from "@/lib/live-table";
 import { PROVIDER_LIST, type ProviderId } from "@/lib/providers";
@@ -117,6 +127,8 @@ function AdminPage() {
     ...allPaymentsQuery,
     enabled: PRO_AVAILABLE,
   });
+  const { data: proUsers } = useQuery(proUsersQuery);
+  const [selected, setSelected] = useState<Profile | null>(null);
   const pendingPayments = payments.filter((p) => p.status === "pending").length;
   const pending = profiles.filter((p) => p.status === "pending");
   const others = profiles.filter((p) => p.status !== "pending");
@@ -220,33 +232,14 @@ function AdminPage() {
           {tab === "users" && (
             <List loading={isLoading} empty="Nenhum usuário ainda.">
               {others.map((p) => (
-                <UserRow key={p.id} p={p} badge={p.status} pro={p.plan === "pro"}>
-                  {p.id === me.id ? (
-                    <span className="text-[0.6875rem] text-muted-foreground">Você</span>
-                  ) : (
-                    <>
-                      {p.status === "approved" ? (
-                        <IconBtn
-                          tone="danger"
-                          label="Bloquear"
-                          onClick={() => setStatus.mutate({ id: p.id, status: "blocked" })}
-                        >
-                          <Ban className="h-4 w-4" />
-                        </IconBtn>
-                      ) : (
-                        <IconBtn
-                          tone="success"
-                          label="Reativar"
-                          onClick={() => setStatus.mutate({ id: p.id, status: "approved" })}
-                        >
-                          <RotateCcw className="h-4 w-4" />
-                        </IconBtn>
-                      )}
-                      <IconBtn tone="muted" label="Excluir" onClick={() => setToDelete(p)}>
-                        <Trash2 className="h-4 w-4" />
-                      </IconBtn>
-                    </>
-                  )}
+                <UserRow
+                  key={p.id}
+                  p={p}
+                  badge={p.status}
+                  pro={!!proUsers?.get(p.id)?.pro}
+                  onOpen={() => setSelected(p)}
+                >
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 </UserRow>
               ))}
             </List>
@@ -254,6 +247,20 @@ function AdminPage() {
           {tab === "robot" && <RobotControls />}
         </motion.div>
       </AnimatePresence>
+
+      <UserCard
+        p={selected}
+        isMe={selected?.id === me.id}
+        pro={selected ? proUsers?.get(selected.id) : undefined}
+        proKnown={!!proUsers}
+        onClose={() => setSelected(null)}
+        onStatus={(status) => selected && setStatus.mutate({ id: selected.id, status })}
+        onDelete={() => {
+          if (!selected) return;
+          setToDelete(selected);
+          setSelected(null);
+        }}
+      />
 
       <AlertDialog
         open={!!toDelete}
@@ -333,25 +340,24 @@ function UserRow({
   p,
   badge,
   pro,
+  onOpen,
   children,
 }: {
   p: Profile;
   badge?: Status;
   pro?: boolean;
+  onOpen?: () => void;
   children: ReactNode;
 }) {
-  return (
-    <motion.li
-      layout
-      className="liquid-glass flex items-center gap-2.5 rounded-2xl p-2.5 sm:gap-3 sm:p-3"
-    >
+  const body = (
+    <>
       <Avatar
         value={p.avatar_url}
         name={p.name}
         className="h-9 w-9 shrink-0 sm:h-10 sm:w-10"
         textClass="text-sm"
       />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 text-left">
         <div className="flex items-center gap-2">
           <p className="truncate text-sm font-semibold sm:text-base">{p.name || "Sem nome"}</p>
           {badge && (
@@ -373,7 +379,180 @@ function UserRow({
         <p className="truncate text-xs text-muted-foreground">{p.email}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">{children}</div>
+    </>
+  );
+  return (
+    <motion.li layout className="liquid-glass rounded-2xl">
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Ver ${p.name || p.email}`}
+          className="flex w-full items-center gap-2.5 rounded-2xl p-2.5 transition-colors hover:bg-white/[0.04] sm:gap-3 sm:p-3"
+        >
+          {body}
+        </button>
+      ) : (
+        <div className="flex items-center gap-2.5 p-2.5 sm:gap-3 sm:p-3">{body}</div>
+      )}
     </motion.li>
+  );
+}
+
+const fmtDate = (iso: string | null | undefined) =>
+  iso ? new Date(iso).toLocaleDateString("pt-PT", { dateStyle: "medium" }) : "—";
+
+/** Card centrado com os dados do usuário; o admin ativa ou retira o Pro à mão. */
+function UserCard({
+  p,
+  isMe,
+  pro,
+  proKnown,
+  onClose,
+  onStatus,
+  onDelete,
+}: {
+  p: Profile | null;
+  isMe: boolean;
+  pro: ProUser | undefined;
+  proKnown: boolean;
+  onClose: () => void;
+  onStatus: (s: Status) => void;
+  onDelete: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const toggle = useMutation({
+    mutationFn: ({ id, on }: { id: string; on: boolean }) => setUserPro(id, on),
+    onSuccess: (_d, { on }) =>
+      toast.success(on ? "Pro ativado: o usuário já tem as Estratégias" : "Pro retirado"),
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Erro ao guardar."),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: proUsersQuery.queryKey }),
+  });
+  if (!p) return <Dialog open={false} />;
+
+  const isPro = !!pro?.pro;
+  const plan = planState({ ...p, plan: isPro ? "pro" : null }, false);
+  const planLabel = isPro ? "Pro" : plan.onTrial ? "Free · teste grátis" : "Free";
+  const planNote = isPro
+    ? pro?.source === "manual"
+      ? `Ativado pelo admin em ${fmtDate(pro.since)}`
+      : `Pago · aprovado em ${fmtDate(pro?.since)}`
+    : plan.onTrial
+      ? `${plan.trialDaysLeft} ${plan.trialDaysLeft === 1 ? "dia restante" : "dias restantes"} de teste`
+      : "Sem pagamento · teste terminado";
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && !toggle.isPending && onClose()}>
+      <DialogContent className="max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-3xl border-white/10 bg-[#0d111a] p-0 sm:max-w-sm">
+        <div className="relative flex flex-col items-center px-5 pb-4 pt-7 text-center">
+          <div
+            aria-hidden="true"
+            className={cn(
+              "absolute -top-20 h-40 w-40 rounded-full blur-3xl",
+              isPro ? "bg-tie/30" : "bg-player/20",
+            )}
+          />
+          <Avatar
+            value={p.avatar_url}
+            name={p.name}
+            className="relative h-16 w-16"
+            textClass="text-xl"
+          />
+          <DialogTitle className="relative mt-3 font-display text-lg font-black">
+            {p.name || "Sem nome"}
+          </DialogTitle>
+          <DialogDescription className="relative truncate text-xs">{p.email}</DialogDescription>
+        </div>
+
+        <dl className="mx-5 divide-y divide-white/[0.07] rounded-2xl border border-white/10 bg-white/[0.03] text-sm">
+          <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+            <dt className="text-muted-foreground">Plano</dt>
+            <dd className="text-right">
+              {!proKnown ? (
+                <span className="text-xs text-muted-foreground">A verificar…</span>
+              ) : (
+                <>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.6875rem] font-black uppercase",
+                      isPro
+                        ? "border-tie/40 bg-tie/15 text-tie-glow"
+                        : "border-white/15 bg-white/[0.06] text-white/80",
+                    )}
+                  >
+                    {isPro && <Crown className="h-3 w-3" />}
+                    {planLabel}
+                  </span>
+                  <p className="mt-1 text-[0.6875rem] text-muted-foreground">{planNote}</p>
+                </>
+              )}
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+            <dt className="text-muted-foreground">Conta</dt>
+            <dd>
+              <span
+                className={cn(
+                  "rounded-full border px-2 py-0.5 text-[0.625rem] font-bold uppercase",
+                  BADGE[p.status],
+                )}
+              >
+                {BADGE_LABEL[p.status]}
+              </span>
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+            <dt className="text-muted-foreground">Cadastro</dt>
+            <dd className="font-semibold">{fmtDate(p.created_at)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+            <dt className="text-muted-foreground">Estratégias</dt>
+            <dd className={cn("font-semibold", isPro ? "text-success" : "text-muted-foreground")}>
+              {isPro ? "Liberado" : "Bloqueado"}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="space-y-2 p-5">
+          {proKnown && (
+            <button
+              type="button"
+              disabled={toggle.isPending}
+              onClick={() => toggle.mutate({ id: p.id, on: !isPro })}
+              className={cn(
+                "flex h-12 w-full items-center justify-center gap-2 rounded-xl font-display text-sm font-black uppercase tracking-wider disabled:opacity-70",
+                isPro
+                  ? "border border-white/15 bg-white/[0.06] text-white/85"
+                  : "bg-gradient-to-b from-tie-glow to-tie text-background",
+              )}
+            >
+              {toggle.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Crown className="h-4 w-4" />
+              )}
+              {isPro ? "Retirar Pro" : "Ativar Pro"}
+            </button>
+          )}
+          {!isMe && (
+            <div className="grid grid-cols-2 gap-2">
+              {p.status === "approved" ? (
+                <IconBtn tone="danger" label="Bloquear" onClick={() => onStatus("blocked")}>
+                  <Ban className="h-4 w-4" />
+                </IconBtn>
+              ) : (
+                <IconBtn tone="success" label="Reativar" onClick={() => onStatus("approved")}>
+                  <RotateCcw className="h-4 w-4" />
+                </IconBtn>
+              )}
+              <IconBtn tone="muted" label="Excluir" onClick={onDelete}>
+                <Trash2 className="h-4 w-4" />
+              </IconBtn>
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -395,7 +574,7 @@ function IconBtn({
       aria-label={label}
       title={label}
       className={cn(
-        "flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold sm:h-10 sm:px-3",
+        "flex h-9 items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold sm:h-10 sm:px-3",
         tone === "success" && "border-success/30 bg-success/10 text-success",
         tone === "danger" && "border-destructive/30 bg-destructive/10 text-destructive",
         tone === "muted" &&
@@ -668,21 +847,16 @@ function PaymentsInbox({
     onError: (err) => toast.error(err instanceof Error ? err.message : "Erro ao guardar."),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: allPaymentsQuery.queryKey });
-      void queryClient.invalidateQueries({ queryKey: allProfilesQuery.queryKey });
+      void queryClient.invalidateQueries({ queryKey: proUsersQuery.queryKey });
     },
   });
 
-  async function open(path: string) {
-    // Open the tab first (pop-up blockers), then point it at the signed link.
-    const win = window.open("", "_blank");
-    try {
-      const url = await proofUrl(path);
-      if (win) win.location.href = url;
-      else window.location.href = url;
-    } catch (err) {
-      win?.close();
-      toast.error(err instanceof Error ? err.message : "Erro ao abrir.");
+  function open(url: string | null) {
+    if (!url) {
+      toast.error("Não foi possível abrir o comprovativo.");
+      return;
     }
+    window.open(url, "_blank", "noopener");
   }
 
   if (loading) return <div className="liquid-glass h-24 animate-pulse rounded-2xl" />;
@@ -709,8 +883,10 @@ function PaymentsInbox({
                 textClass="text-sm"
               />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{user?.name || "Usuário"}</p>
-                <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+                <p className="truncate text-sm font-semibold">
+                  {user?.name || pay.name || "Usuário"}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">{user?.email ?? pay.email}</p>
               </div>
               <span
                 className={cn(
@@ -722,8 +898,7 @@ function PaymentsInbox({
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted-foreground">
-              <span className="font-bold text-white/85">{formatKz(pay.amount)}</span>
-              <span>{pay.method === "qr" ? "QR Code" : "Referência"}</span>
+              <span>{pay.method === "qr" ? "QR PayPay" : "Referência"}</span>
               <span>
                 {new Date(pay.created_at).toLocaleString("pt-PT", {
                   dateStyle: "short",
@@ -734,7 +909,7 @@ function PaymentsInbox({
             <div className="flex gap-1.5">
               <button
                 type="button"
-                onClick={() => open(pay.proof_path)}
+                onClick={() => open(pay.receipt_url)}
                 className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] text-xs font-semibold"
               >
                 <ExternalLink className="h-3.5 w-3.5" /> Ver comprovativo

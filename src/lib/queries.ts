@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { getLiveTable, getSessionRounds, getTableHistory } from "@/lib/live-table.functions";
+import { fetchMyProStatus, type ProStatus } from "@/lib/payments";
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type RobotSettings = Database["public"]["Tables"]["robot_settings"]["Row"];
@@ -36,7 +37,12 @@ export const allProfilesQuery = queryOptions({
   staleTime: 4_000,
 });
 
-export type MyAccount = { profile: Profile | null; isAdmin: boolean };
+export type MyAccount = {
+  profile: Profile | null;
+  isAdmin: boolean;
+  /** Estado do pedido no checkout separado (null quando o checkout não respondeu). */
+  proStatus: ProStatus | null;
+};
 
 /**
  * The signed-in user's profile and admin flag. Cached so switching tabs is instant;
@@ -46,12 +52,16 @@ export const myAccountQuery = (userId: string) =>
   queryOptions({
     queryKey: ["me", userId],
     queryFn: async (): Promise<MyAccount> => {
-      const [profileRes, roleRes] = await Promise.all([
+      const [profileRes, roleRes, proStatus] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
         supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
+        fetchMyProStatus(),
       ]);
       if (profileRes.error) throw profileRes.error;
-      return { profile: profileRes.data, isAdmin: !!roleRes.data };
+      // O Pro é guardado no checkout separado; o resto da app lê-o como profile.plan.
+      const profile =
+        profileRes.data && proStatus?.pro ? { ...profileRes.data, plan: "pro" } : profileRes.data;
+      return { profile, isAdmin: !!roleRes.data, proStatus };
     },
     staleTime: 30_000,
     refetchInterval: 60_000,

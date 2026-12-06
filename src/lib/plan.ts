@@ -3,12 +3,8 @@
  * Pure rules (unit-tested); the database enforces the same thing in `is_approved`.
  */
 export const PRO_PRICE_KZ = 5_000;
-/**
- * O checkout do Pro está desligado por agora (o script docs/plano-pro.sql ainda não correu).
- * Os 7 dias grátis continuam; quando acabam, /plano mostra "Pro indisponível".
- * Para reativar: correr docs/plano-pro.sql no Supabase e mudar para true.
- */
-export const PRO_AVAILABLE = false;
+/** O checkout do Pro está ligado: abre o site separado do checkout numa nova aba. */
+export const PRO_AVAILABLE = true;
 export const PAYMENT_ENTITY = "10116";
 export const PAYMENT_REFERENCE = "956125296";
 export const MAX_PROOF_BYTES = 5 * 1024 * 1024;
