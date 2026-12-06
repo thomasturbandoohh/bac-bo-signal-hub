@@ -140,10 +140,12 @@ function ProfilePage() {
             <p className="font-semibold">{plan.isPro ? "Plano Pro" : "Ativar Pro"}</p>
             <p className="text-xs text-muted-foreground">
               {plan.isPro
-                ? "Acesso vitalício ativo"
+                ? plan.proDaysLeft > 0
+                  ? `Pro ativo: ${plan.proDaysLeft} ${plan.proDaysLeft === 1 ? "dia restante" : "dias restantes"}`
+                  : "Pro ativo"
                 : plan.onTrial
                   ? `Teste grátis: ${plan.trialDaysLeft} ${plan.trialDaysLeft === 1 ? "dia restante" : "dias restantes"}`
-                  : "Acesso vitalício por pagamento único"}
+                  : "Sem plano ativo"}
             </p>
           </div>
           {plan.isPro ? (

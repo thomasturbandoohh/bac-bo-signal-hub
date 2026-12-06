@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { getLiveTable, getSessionRounds, getTableHistory } from "@/lib/live-table.functions";
 import { getMyPro, listProGrants } from "@/lib/pro.functions";
-import type { ProGrant, ProGrants } from "@/lib/pro";
+import { isProActive, type ProGrant, type ProGrants } from "@/lib/pro";
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type RobotSettings = Database["public"]["Tables"]["robot_settings"]["Row"];
@@ -38,10 +38,13 @@ export const allProfilesQuery = queryOptions({
   staleTime: 4_000,
 });
 
+/** O perfil com o Pro do admin já aplicado (pro_until e trial_used vêm de fora da tabela). */
+export type AccountProfile = Profile & { pro_until?: number | null; trial_used?: boolean };
+
 export type MyAccount = {
-  profile: Profile | null;
+  profile: AccountProfile | null;
   isAdmin: boolean;
-  /** Pro ativado à mão pelo admin (null quando não tem). */
+  /** Pro ativado à mão pelo admin (null quando nunca teve). */
   pro: ProGrant | null;
 };
 
@@ -60,11 +63,13 @@ export const myAccountQuery = (userId: string) =>
       ]);
       if (profileRes.error) throw profileRes.error;
       // O Pro ativado pelo admin vive fora da tabela; o resto da app lê-o como profile.plan.
-      const profile = profileRes.data
+      const row = profileRes.data;
+      const profile: AccountProfile | null = row
         ? {
-            ...profileRes.data,
-            plan: pro ? "pro" : (profileRes.data.plan ?? "free"),
-            pro_since: pro?.since ?? profileRes.data.pro_since ?? null,
+            ...row,
+            plan: isProActive(pro) ? "pro" : pro ? "free" : (row.plan ?? "free"),
+            pro_until: pro?.until ?? null,
+            trial_used: !!pro,
           }
         : null;
       return { profile, isAdmin: !!roleRes.data, pro };

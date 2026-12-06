@@ -50,4 +50,19 @@ describe("proof checks", () => {
   it("formats kwanzas with dots", () => {
     expect(formatKz(10000)).toBe("10.000 Kz");
   });
+  it("admin Pro lasts until its end date and ends the free week for good", () => {
+    const day = 86_400_000;
+    const on = planState(
+      { created_at: inDays(-1), pro_until: now + 30 * day, trial_used: true },
+      false,
+      now,
+    );
+    expect(on).toMatchObject({ isPro: true, onTrial: false, proDaysLeft: 30, hasAccess: true });
+    const off = planState(
+      { created_at: inDays(-1), pro_until: now - 1, trial_used: true },
+      false,
+      now,
+    );
+    expect(off).toMatchObject({ isPro: false, onTrial: false, hasAccess: false });
+  });
 });

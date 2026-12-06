@@ -1,31 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/lib/auth-middleware";
-import { withPro, type ProGrant, type ProGrants } from "./pro";
+import { nextUntil, type ProGrant, type ProGrants } from "./pro";
 
 const NO_KEY = "Falta a chave de servidor (service_role) para guardar o Pro.";
-
-async function adminClient() {
-  const mod = await import("./admin-client.server");
-  return mod.serviceKey() ? mod.getAdminClient() : null;
-}
-
-/** O Pro do próprio usuário (null quando não tem). */
-export const getMyPro = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<ProGrant | null> => {
-    const client = await adminClient();
-    if (!client) return null;
-    const { readProGrants } = await import("./pro.server");
-    try {
-      return (await readProGrants(client))[context.userId] ?? null;
-    } catch (err) {
-      console.error("getMyPro failed", err);
-      return null;
-    }
-  });
-
-type ListResult = { ok: true; grants: ProGrants } | { ok: false; error: string };
 
 type Ctx = {
   supabase: import("@supabase/supabase-js").SupabaseClient<
@@ -34,12 +12,34 @@ type Ctx = {
   userId: string;
 };
 
+async function adminClient() {
+  const mod = await import("./admin-client.server");
+  return mod.serviceKey() ? mod.getAdminClient() : null;
+}
+
 async function isAdmin(ctx: Ctx) {
   const { data } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "admin" });
   return data === true;
 }
 
-/** Admin: quem tem Pro. */
+/** O Pro do próprio usuário: a data de fim, ou null se nunca teve. */
+export const getMyPro = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<ProGrant | null> => {
+    const client = await adminClient();
+    if (!client) return null;
+    const { readUserGrant } = await import("./pro.server");
+    try {
+      return await readUserGrant(client, context.userId);
+    } catch (err) {
+      console.error("getMyPro failed", err);
+      return null;
+    }
+  });
+
+type ListResult = { ok: true; grants: ProGrants } | { ok: false; error: string };
+
+/** Admin: o Pro de todos os usuários. */
 export const listProGrants = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ListResult> => {
@@ -55,22 +55,24 @@ export const listProGrants = createServerFn({ method: "GET" })
     }
   });
 
-/** Admin: ativa ou desativa o Pro de um usuário. */
+/** Admin: ativa (30 dias), renova (+30 dias) ou desativa o Pro de um usuário. */
 export const setProGrant = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: { userId: string; pro: boolean }) =>
-    z.object({ userId: z.string().uuid(), pro: z.boolean() }).parse(input),
+  .validator((input: { userId: string; action: "activate" | "renew" | "deactivate" }) =>
+    z
+      .object({ userId: z.string().uuid(), action: z.enum(["activate", "renew", "deactivate"]) })
+      .parse(input),
   )
   .handler(async ({ context, data }): Promise<ListResult> => {
     if (!(await isAdmin(context)))
       return { ok: false, error: "Só o administrador pode fazer isto." };
     const client = await adminClient();
     if (!client) return { ok: false, error: NO_KEY };
-    const { readProGrants, saveProGrants } = await import("./pro.server");
+    const { readUserGrant, writeUserGrant, readProGrants } = await import("./pro.server");
     try {
-      const next = withPro(await readProGrants(client), data.userId, data.pro, context.userId);
-      await saveProGrants(client, next);
-      return { ok: true, grants: next };
+      const current = await readUserGrant(client, data.userId);
+      await writeUserGrant(client, data.userId, nextUntil(data.action, current));
+      return { ok: true, grants: await readProGrants(client) };
     } catch (err) {
       console.error("setProGrant failed", err);
       return { ok: false, error: "Não foi possível guardar. Tenta de novo." };

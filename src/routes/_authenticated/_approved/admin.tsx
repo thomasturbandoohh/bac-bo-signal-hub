@@ -45,9 +45,10 @@ import { liveTableQuery } from "@/lib/queries";
 import { Avatar } from "@/components/bacbo/Avatar";
 import { allProfilesQuery, proGrantsQuery, settingsQuery, type Profile } from "@/lib/queries";
 import { setProGrant } from "@/lib/pro.functions";
-import type { ProGrant } from "@/lib/pro";
+import { isProActive, proDaysLeft, type ProAction, type ProGrant } from "@/lib/pro";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { planState } from "@/lib/plan";
+import { allPaymentsQuery, proofUrl, reviewPayment, type PaymentRequest } from "@/lib/payments";
+import { formatKz, planState, PRO_AVAILABLE } from "@/lib/plan";
 import { useRobot } from "@/lib/robot-context";
 import { feedErrorMessage } from "@/lib/live-table";
 import { PROVIDER_LIST, type ProviderId } from "@/lib/providers";
@@ -72,7 +73,7 @@ export const Route = createFileRoute("/_authenticated/_approved/admin")({
   component: AdminPage,
 });
 
-type Tab = "pending" | "users" | "robot";
+type Tab = "pending" | "payments" | "users" | "robot";
 
 function AdminPage() {
   const { profile: me } = Route.useRouteContext();
@@ -117,13 +118,19 @@ function AdminPage() {
       ),
   });
 
+  const { data: payments = [], isLoading: paymentsLoading } = useQuery({
+    ...allPaymentsQuery,
+    enabled: PRO_AVAILABLE,
+  });
   const { data: proGrants, error: proError } = useQuery(proGrantsQuery);
+  const pendingPayments = payments.filter((p) => p.status === "pending").length;
   const [selected, setSelected] = useState<Profile | null>(null);
   const pending = profiles.filter((p) => p.status === "pending");
   const others = profiles.filter((p) => p.status !== "pending");
 
   const tabs = [
     ["pending", "Pendentes"],
+    ["payments", "Pagamentos"],
     ["users", "Usuários"],
     ["robot", "Robô"],
   ] as const;
@@ -172,6 +179,11 @@ function AdminPage() {
                 {pending.length}
               </span>
             )}
+            {k === "payments" && pendingPayments > 0 && (
+              <span className="absolute -right-0.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-tie px-1 text-[0.625rem] font-bold text-background">
+                {pendingPayments}
+              </span>
+            )}
           </button>
         ))}
       </div>
@@ -209,6 +221,9 @@ function AdminPage() {
               ))}
             </List>
           )}
+          {tab === "payments" && (
+            <PaymentsInbox payments={payments} profiles={profiles} loading={paymentsLoading} />
+          )}
           {tab === "users" && (
             <List loading={isLoading} empty="Nenhum usuário ainda.">
               {others.map((p) => (
@@ -216,7 +231,7 @@ function AdminPage() {
                   key={p.id}
                   p={p}
                   badge={p.status}
-                  pro={!!proGrants?.[p.id]}
+                  pro={isProActive(proGrants?.[p.id])}
                   onOpen={() => setSelected(p)}
                 >
                   <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -405,32 +420,42 @@ function UserCard({
 }) {
   const queryClient = useQueryClient();
   const setPro = useServerFn(setProGrant);
-  const toggle = useMutation({
-    mutationFn: async ({ id, on }: { id: string; on: boolean }) => {
-      const r = await setPro({ data: { userId: id, pro: on } });
+  const change = useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: ProAction }) => {
+      const r = await setPro({ data: { userId: id, action } });
       if (!r.ok) throw new Error(r.error);
       return r.grants;
     },
-    onSuccess: (grants, { on }) => {
+    onSuccess: (grants, { action }) => {
+      // A lista que o servidor devolve já é a nova: o card muda logo, sem segundo clique.
       queryClient.setQueryData(proGrantsQuery.queryKey, grants);
-      toast.success(on ? "Pro ativado: o usuário já tem as Estratégias" : "Pro desativado");
+      toast.success(
+        action === "deactivate"
+          ? "Pro desativado"
+          : action === "renew"
+            ? "Pro renovado por mais 30 dias"
+            : "Pro ativado por 30 dias: o usuário já tem as Estratégias",
+      );
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Erro ao guardar."),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: proGrantsQuery.queryKey }),
   });
   if (!p) return <Dialog open={false} />;
 
-  const isPro = !!pro;
-  const plan = planState({ ...p, plan: isPro ? "pro" : null }, false);
-  const planLabel = isPro ? "Pro" : plan.onTrial ? "Free · teste grátis" : "Free";
+  const isPro = isProActive(pro);
+  const plan = planState({ ...p, pro_until: pro?.until ?? null, trial_used: !!pro }, false);
+  const daysLeft = proDaysLeft(pro);
+  const planLabel = isPro ? "Pro" : plan.onTrial ? "Free · teste grátis" : "Free · bloqueado";
   const planNote = isPro
-    ? `Ativado pelo admin em ${fmtDate(pro?.since)}`
-    : plan.onTrial
-      ? `${plan.trialDaysLeft} ${plan.trialDaysLeft === 1 ? "dia restante" : "dias restantes"} de teste`
-      : "Teste grátis terminado";
+    ? `Até ${fmtDate(new Date(pro!.until).toISOString())} · ${daysLeft} ${daysLeft === 1 ? "dia restante" : "dias restantes"}`
+    : pro
+      ? `Pro terminou em ${fmtDate(new Date(pro.until).toISOString())}`
+      : plan.onTrial
+        ? `${plan.trialDaysLeft} ${plan.trialDaysLeft === 1 ? "dia restante" : "dias restantes"} de teste`
+        : "Teste grátis terminado";
+  const busy = change.isPending ? change.variables?.action : null;
 
   return (
-    <Dialog open onOpenChange={(open) => !open && !toggle.isPending && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && !change.isPending && onClose()}>
       <DialogContent className="max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-3xl border-white/10 bg-[#0d111a] p-0 sm:max-w-sm">
         <div className="relative flex flex-col items-center px-5 pb-4 pt-7 text-center">
           <div
@@ -502,25 +527,46 @@ function UserCard({
         </dl>
 
         <div className="space-y-2 p-5">
-          {proKnown && (
+          {proKnown && !isPro && (
             <button
               type="button"
-              disabled={toggle.isPending}
-              onClick={() => toggle.mutate({ id: p.id, on: !isPro })}
-              className={cn(
-                "flex h-12 w-full items-center justify-center gap-2 rounded-xl font-display text-sm font-black uppercase tracking-wider disabled:opacity-70",
-                isPro
-                  ? "border border-white/15 bg-white/[0.06] text-white/85"
-                  : "bg-gradient-to-b from-tie-glow to-tie text-background",
-              )}
+              disabled={change.isPending}
+              onClick={() => change.mutate({ id: p.id, action: "activate" })}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-tie-glow to-tie font-display text-sm font-black uppercase tracking-wider text-background disabled:opacity-70"
             >
-              {toggle.isPending ? (
+              {busy === "activate" ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Crown className="h-4 w-4" />
               )}
-              {isPro ? "Desativar Pro" : "Ativar Pro"}
+              Ativar Pro · 30 dias
             </button>
+          )}
+          {proKnown && isPro && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={change.isPending}
+                onClick={() => change.mutate({ id: p.id, action: "renew" })}
+                className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-tie-glow to-tie font-display text-xs font-black uppercase tracking-wider text-background disabled:opacity-70"
+              >
+                {busy === "renew" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Crown className="h-4 w-4" />
+                )}
+                +30 dias
+              </button>
+              <button
+                type="button"
+                disabled={change.isPending}
+                onClick={() => change.mutate({ id: p.id, action: "deactivate" })}
+                className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] font-display text-xs font-black uppercase tracking-wider text-white/85 disabled:opacity-70"
+              >
+                {busy === "deactivate" && <Loader2 className="h-4 w-4 animate-spin" />}
+                Desativar Pro
+              </button>
+            </div>
           )}
           {!isMe && (
             <div className="grid grid-cols-2 gap-2">
@@ -807,6 +853,128 @@ function FeedStatus() {
         </form>
       )}
     </div>
+  );
+}
+
+const PAY_STATUS: Record<string, [string, string]> = {
+  pending: ["Em análise", "border-tie/30 bg-tie/10 text-tie"],
+  approved: ["Aprovado", "border-success/30 bg-success/10 text-success"],
+  rejected: ["Recusado", "border-destructive/30 bg-destructive/10 text-destructive"],
+};
+
+/** Caixa de comprovativos: o admin abre o ficheiro, confere e libera (ou recusa) o Pro. */
+function PaymentsInbox({
+  payments,
+  profiles,
+  loading,
+}: {
+  payments: PaymentRequest[];
+  profiles: Profile[];
+  loading: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const byId = new Map(profiles.map((p) => [p.id, p]));
+  const review = useMutation({
+    mutationFn: ({ id, approve }: { id: string; approve: boolean }) => reviewPayment(id, approve),
+    onSuccess: (_d, { approve }) =>
+      toast.success(approve ? "Pagamento aprovado: Pro liberado" : "Pagamento recusado"),
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Erro ao guardar."),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: allPaymentsQuery.queryKey });
+      void queryClient.invalidateQueries({ queryKey: allProfilesQuery.queryKey });
+    },
+  });
+
+  async function open(path: string) {
+    // Open the tab first (pop-up blockers), then point it at the signed link.
+    const win = window.open("", "_blank");
+    try {
+      const url = await proofUrl(path);
+      if (win) win.location.href = url;
+      else window.location.href = url;
+    } catch (err) {
+      win?.close();
+      toast.error(err instanceof Error ? err.message : "Erro ao abrir.");
+    }
+  }
+
+  if (loading) return <div className="liquid-glass h-24 animate-pulse rounded-2xl" />;
+  if (payments.length === 0)
+    return (
+      <div className="liquid-glass rounded-2xl p-8 text-center">
+        <Inbox className="mx-auto h-6 w-6 text-muted-foreground" />
+        <p className="mt-2 text-sm text-muted-foreground">Nenhum comprovativo recebido ainda.</p>
+      </div>
+    );
+
+  return (
+    <ul className="space-y-2">
+      {payments.map((pay) => {
+        const user = byId.get(pay.user_id);
+        const [label, cls] = PAY_STATUS[pay.status] ?? PAY_STATUS["pending"]!;
+        return (
+          <motion.li key={pay.id} layout className="liquid-glass space-y-3 rounded-2xl p-3">
+            <div className="flex items-center gap-2.5">
+              <Avatar
+                value={user?.avatar_url ?? null}
+                name={user?.name ?? ""}
+                className="h-9 w-9 shrink-0"
+                textClass="text-sm"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">{user?.name || "Usuário"}</p>
+                <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
+              </div>
+              <span
+                className={cn(
+                  "shrink-0 rounded-full border px-2 py-0.5 text-[0.625rem] font-bold uppercase",
+                  cls,
+                )}
+              >
+                {label}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted-foreground">
+              <span className="font-bold text-white/85">{formatKz(pay.amount)}</span>
+              <span>{pay.method === "qr" ? "QR Code" : "Referência"}</span>
+              <span>
+                {new Date(pay.created_at).toLocaleString("pt-PT", {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })}
+              </span>
+            </div>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => open(pay.proof_path)}
+                className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] text-xs font-semibold"
+              >
+                <ExternalLink className="h-3.5 w-3.5" /> Ver comprovativo
+              </button>
+              {pay.status === "pending" && (
+                <>
+                  <IconBtn
+                    tone="success"
+                    label="Aprovar"
+                    onClick={() => review.mutate({ id: pay.id, approve: true })}
+                  >
+                    <Check className="h-4 w-4" />
+                  </IconBtn>
+                  <IconBtn
+                    tone="danger"
+                    label="Recusar"
+                    onClick={() => review.mutate({ id: pay.id, approve: false })}
+                  >
+                    <X className="h-4 w-4" />
+                  </IconBtn>
+                </>
+              )}
+            </div>
+          </motion.li>
+        );
+      })}
+    </ul>
   );
 }
 

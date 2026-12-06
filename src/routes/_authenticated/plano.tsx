@@ -13,6 +13,7 @@ import {
   FileCheck2,
   Landmark,
   Loader2,
+  Lock,
   LogOut,
   QrCode,
   ShieldCheck,
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/_authenticated/plano")({
   head: () => ({
     meta: [
       { title: "Plano Pro — Bac Bo Live" },
-      { name: "description", content: "Ative o Bac Bo Live Pro com acesso vitalício." },
+      { name: "description", content: "O teu plano no Bac Bo Live: teste grátis e Pro." },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -98,8 +99,11 @@ function CheckoutPage() {
           </button>
         </header>
 
+        {!plan.hasAccess && <AccessBlocked hadPro={!!profile.trial_used} />}
+
         <PlanHero
           cfg={cfg}
+          proDaysLeft={plan.proDaysLeft}
           trialDaysLeft={plan.trialDaysLeft}
           onTrial={plan.onTrial}
           isPro={plan.isPro}
@@ -131,8 +135,10 @@ function PlanHero({
   onTrial,
   trialDaysLeft,
   isPro,
+  proDaysLeft,
 }: {
   cfg: CheckoutConfig;
+  proDaysLeft: number;
   onTrial: boolean;
   trialDaysLeft: number;
   isPro: boolean;
@@ -151,10 +157,12 @@ function PlanHero({
           <h1 className="mt-3 font-display text-2xl font-black tracking-tight">{cfg.title}</h1>
           <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
             {isPro
-              ? "O teu acesso é vitalício."
+              ? proDaysLeft > 0
+                ? `Pro ativo: ${proDaysLeft} ${proDaysLeft === 1 ? "dia restante" : "dias restantes"}`
+                : "O teu Pro está ativo."
               : onTrial
                 ? `Teste grátis: ${trialDaysLeft} ${trialDaysLeft === 1 ? "dia restante" : "dias restantes"}`
-                : "O teu teste grátis terminou."}
+                : "Sem plano ativo."}
           </p>
         </div>
         {(PRO_AVAILABLE || isPro) && (
@@ -560,6 +568,26 @@ function ProActive() {
       >
         Entrar na plataforma
       </Link>
+    </section>
+  );
+}
+
+/** Aparece sozinho quando o teste grátis (ou o Pro) acabou: explica porque o acesso parou. */
+function AccessBlocked({ hadPro }: { hadPro: boolean }) {
+  return (
+    <section
+      role="alert"
+      className="relative overflow-hidden rounded-2xl border border-destructive/30 bg-destructive/10 px-5 py-6 text-center"
+    >
+      <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-destructive/15 text-destructive ring-1 ring-destructive/30">
+        <Lock className="h-5 w-5" />
+      </span>
+      <h2 className="mt-3 font-display text-lg font-black">Acesso bloqueado</h2>
+      <p className="mx-auto mt-1 max-w-[300px] text-xs text-white/80">
+        {hadPro
+          ? "O teu plano Pro terminou e o acesso à plataforma foi bloqueado. Fala com o administrador para renovar o Pro."
+          : "Os teus 7 dias grátis terminaram e o acesso à plataforma foi bloqueado por não teres ativado o plano Pro. Fala com o administrador para ativar."}
+      </p>
     </section>
   );
 }

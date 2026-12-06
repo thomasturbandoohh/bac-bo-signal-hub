@@ -1,24 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { parseProGrants, withPro } from "./pro";
+import {
+  collectGrants,
+  isProActive,
+  nextUntil,
+  parseProFile,
+  proDaysLeft,
+  proFileName,
+} from "./pro";
+
+const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
+const DAY = 86_400_000;
+const NOW = Date.parse("2026-12-06T12:00:00Z");
 
 describe("pro grants", () => {
-  it("ignores broken entries", () => {
-    expect(parseProGrants(null)).toEqual({});
-    expect(parseProGrants([1])).toEqual({});
-    expect(parseProGrants({ a: { since: "x", by: "b" }, c: 3, d: { since: 1 } })).toEqual({
-      a: { since: "x", by: "b" },
+  it("round-trips file names and ignores others", () => {
+    expect(parseProFile(proFileName(ID, NOW))).toEqual({ userId: ID, until: NOW });
+    expect(parseProFile(".emptyFolderPlaceholder")).toBeNull();
+    expect(collectGrants([`${ID}_${NOW}`, `${ID}_${NOW + 5}`, "x"])).toEqual({
+      [ID]: { until: NOW + 5 },
     });
   });
 
-  it("activates and deactivates without touching others", () => {
-    const now = new Date("2026-12-06T12:00:00Z");
-    const start = { other: { since: "s", by: "b" } };
-    const on = withPro(start, "u1", true, "admin", now);
-    expect(on["u1"]).toEqual({ since: now.toISOString(), by: "admin" });
-    expect(on["other"]).toEqual(start.other);
-    expect(withPro(on, "u1", true, "x")["u1"]).toEqual(on["u1"]);
-    const off = withPro(on, "u1", false, "admin");
-    expect(off).toEqual(start);
-    expect(start).toEqual({ other: { since: "s", by: "b" } });
+  it("activates for 30 days, renews on top, deactivates now", () => {
+    expect(nextUntil("activate", null, NOW)).toBe(NOW + 30 * DAY);
+    expect(nextUntil("renew", { until: NOW + 10 * DAY }, NOW)).toBe(NOW + 40 * DAY);
+    expect(nextUntil("renew", { until: NOW - DAY }, NOW)).toBe(NOW + 30 * DAY);
+    expect(nextUntil("deactivate", { until: NOW + DAY }, NOW)).toBe(NOW);
+  });
+
+  it("counts days left", () => {
+    expect(isProActive({ until: NOW }, NOW)).toBe(false);
+    expect(proDaysLeft({ until: NOW + 30 * DAY }, NOW)).toBe(30);
+    expect(proDaysLeft({ until: NOW + 1 }, NOW)).toBe(1);
+    expect(proDaysLeft({ until: NOW - 1 }, NOW)).toBe(0);
   });
 });

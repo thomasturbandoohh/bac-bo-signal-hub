@@ -1,5 +1,5 @@
 /**
- * Plano Pro: 7 dias grátis depois da aprovação, depois Pro vitalício pago por referência ou QR.
+ * Plano Pro: 7 dias grátis desde o cadastro; depois só com Pro, ativado pelo admin por 30 dias.
  * Pure rules (unit-tested); the database enforces the same thing in `is_approved`.
  */
 export const PRO_PRICE_KZ = 5_000;
@@ -28,6 +28,10 @@ export interface PlanFacts {
   trial_ends_at?: string | null;
   /** When the account was created; the free week counts from here if no end date was saved. */
   created_at?: string | null;
+  /** Fim do Pro ativado pelo admin (ms). Quando existe, decide sozinho se é Pro. */
+  pro_until?: number | null;
+  /** Já teve Pro alguma vez: o teste grátis não volta. */
+  trial_used?: boolean;
 }
 
 export interface PlanState {
@@ -38,6 +42,8 @@ export interface PlanState {
   trialDaysLeft: number;
   /** May use the platform: Pro, free week running, or admin. */
   hasAccess: boolean;
+  /** Whole days of Pro left (0 when not Pro or no end date). */
+  proDaysLeft: number;
 }
 
 export function planState(
@@ -45,19 +51,22 @@ export function planState(
   isAdmin: boolean,
   now = Date.now(),
 ): PlanState {
-  const isPro = p?.plan === "pro";
+  const proUntil = p?.pro_until;
+  const hasUntil = typeof proUntil === "number";
+  const isPro = hasUntil ? proUntil > now : p?.plan === "pro";
   const ends = p?.trial_ends_at
     ? Date.parse(p.trial_ends_at)
     : p?.created_at
       ? Date.parse(p.created_at) + TRIAL_DAYS * DAY
       : NaN;
   const left = Number.isFinite(ends) ? ends - now : 0;
-  const onTrial = !isPro && left > 0;
+  const onTrial = !isPro && !p?.trial_used && left > 0;
   return {
     isPro,
     onTrial,
     trialDaysLeft: onTrial ? Math.ceil(left / DAY) : 0,
     hasAccess: isAdmin || isPro || onTrial,
+    proDaysLeft: isPro && hasUntil ? Math.ceil((proUntil - now) / DAY) : 0,
   };
 }
 

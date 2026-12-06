@@ -10,13 +10,13 @@ export const DEFAULT_QR = "/pagamento-qr.png";
 
 export const DEFAULT_CHECKOUT: CheckoutConfig = {
   title: "Bac Bo Live Pro",
-  tagline: "Pagamento único",
+  tagline: "Por 30 dias",
   price_kz: PRO_PRICE_KZ,
   benefits: [
     "Sinais do robô em tempo real",
     "Estratégias, histórico e roadmap da mesa",
     "Placar de greens, reds e sequências",
-    "Acesso vitalício, sem mensalidades",
+    "30 dias de acesso, renovável",
   ],
   show_reference: true,
   show_qr: true,
