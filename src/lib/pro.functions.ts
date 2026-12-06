@@ -23,7 +23,8 @@ async function isAdmin(ctx: Ctx) {
 }
 
 /** O Pro do próprio usuário: a data de fim, ou null se nunca teve. */
-export const getMyPro = createServerFn({ method: "GET" })
+// POST de propósito: um GET podia ficar guardado na cache do telemóvel e mostrar o Pro antigo.
+export const getMyPro = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ProGrant | null> => {
     const client = await adminClient();
@@ -38,9 +39,11 @@ export const getMyPro = createServerFn({ method: "GET" })
   });
 
 type ListResult = { ok: true; grants: ProGrants } | { ok: false; error: string };
+type SetResult =
+  { ok: true; grants: ProGrants; userId: string; until: number } | { ok: false; error: string };
 
 /** Admin: o Pro de todos os usuários. */
-export const listProGrants = createServerFn({ method: "GET" })
+export const listProGrants = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ListResult> => {
     if (!(await isAdmin(context))) return { ok: false, error: "Só o administrador pode ver isto." };
@@ -63,7 +66,7 @@ export const setProGrant = createServerFn({ method: "POST" })
       .object({ userId: z.string().uuid(), action: z.enum(["activate", "renew", "deactivate"]) })
       .parse(input),
   )
-  .handler(async ({ context, data }): Promise<ListResult> => {
+  .handler(async ({ context, data }): Promise<SetResult> => {
     if (!(await isAdmin(context)))
       return { ok: false, error: "Só o administrador pode fazer isto." };
     const client = await adminClient();
@@ -71,8 +74,12 @@ export const setProGrant = createServerFn({ method: "POST" })
     const { readUserGrant, writeUserGrant, readProGrants } = await import("./pro.server");
     try {
       const current = await readUserGrant(client, data.userId);
-      await writeUserGrant(client, data.userId, nextUntil(data.action, current));
-      return { ok: true, grants: await readProGrants(client) };
+      const until = nextUntil(data.action, current);
+      await writeUserGrant(client, data.userId, until);
+      // A data gravada vai sempre na resposta, mesmo que a lista ainda não a mostre.
+      const userId = data.userId.toLowerCase();
+      const grants = { ...(await readProGrants(client)), [userId]: { until } };
+      return { ok: true, grants, userId, until };
     } catch (err) {
       console.error("setProGrant failed", err);
       return { ok: false, error: "Não foi possível guardar. Tenta de novo." };

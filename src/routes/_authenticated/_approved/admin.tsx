@@ -45,7 +45,7 @@ import { liveTableQuery } from "@/lib/queries";
 import { Avatar } from "@/components/bacbo/Avatar";
 import { allProfilesQuery, proGrantsQuery, settingsQuery, type Profile } from "@/lib/queries";
 import { setProGrant } from "@/lib/pro.functions";
-import { isProActive, proDaysLeft, type ProAction, type ProGrant } from "@/lib/pro";
+import { isProActive, proDaysLeft, type ProAction, type ProGrant, type ProGrants } from "@/lib/pro";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { allPaymentsQuery, proofUrl, reviewPayment, type PaymentRequest } from "@/lib/payments";
 import { formatKz, planState, PRO_AVAILABLE } from "@/lib/plan";
@@ -424,11 +424,17 @@ function UserCard({
     mutationFn: async ({ id, action }: { id: string; action: ProAction }) => {
       const r = await setPro({ data: { userId: id, action } });
       if (!r.ok) throw new Error(r.error);
-      return r.grants;
+      return r;
     },
-    onSuccess: (grants, { action }) => {
-      // A lista que o servidor devolve já é a nova: o card muda logo, sem segundo clique.
-      queryClient.setQueryData(proGrantsQuery.queryKey, grants);
+    // Pára qualquer leitura da lista que já estava a caminho: ela traria o estado de antes do clique.
+    onMutate: () => queryClient.cancelQueries({ queryKey: proGrantsQuery.queryKey }),
+    onSuccess: (r, { action }) => {
+      // O card muda logo com a data que o servidor acabou de gravar, sem segundo clique.
+      queryClient.setQueryData(proGrantsQuery.queryKey, (old: ProGrants | undefined) => ({
+        ...old,
+        ...r.grants,
+        [r.userId]: { until: r.until },
+      }));
       toast.success(
         action === "deactivate"
           ? "Pro desativado"

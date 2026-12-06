@@ -1,4 +1,5 @@
-const CACHE_NAME = "lord-m-cache-v1";
+// v2: deixa de guardar respostas de dados (o Pro aparecia com atraso e pedia dois cliques).
+const CACHE_NAME = "lord-m-cache-v2";
 const STATIC_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -36,10 +37,13 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
+  // Dados vivos nunca passam pela cache: funções do servidor (_serverFn), APIs e outros domínios.
   if (
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith("/_serverFn") ||
     url.pathname.startsWith("/api") ||
-    url.hostname.includes("supabase") ||
-    url.hostname.includes("lynxmetrics")
+    url.search.includes("_serverFn") ||
+    event.request.headers.get("accept")?.includes("application/json")
   ) {
     return;
   }
@@ -53,10 +57,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (
-    url.pathname.match(/\.(png|jpg|jpeg|webp|svg|ico|woff2?|css|js)$/) ||
-    url.origin === self.location.origin
-  ) {
+  // Só ficheiros estáticos (imagens, fontes, css, js) vão para a cache.
+  if (url.pathname.match(/\.(png|jpg|jpeg|webp|svg|ico|woff2?|css|js)$/)) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         const fetchPromise = fetch(event.request)
