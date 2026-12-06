@@ -2,7 +2,8 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { getLiveTable, getSessionRounds, getTableHistory } from "@/lib/live-table.functions";
-import { fetchMyProStatus, type ProStatus } from "@/lib/payments";
+import { getMyPro, listProGrants } from "@/lib/pro.functions";
+import type { ProGrant, ProGrants } from "@/lib/pro";
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type RobotSettings = Database["public"]["Tables"]["robot_settings"]["Row"];
@@ -40,8 +41,8 @@ export const allProfilesQuery = queryOptions({
 export type MyAccount = {
   profile: Profile | null;
   isAdmin: boolean;
-  /** Estado do pedido no checkout separado (null quando o checkout não respondeu). */
-  proStatus: ProStatus | null;
+  /** Pro ativado à mão pelo admin (null quando não tem). */
+  pro: ProGrant | null;
 };
 
 /**
@@ -52,16 +53,21 @@ export const myAccountQuery = (userId: string) =>
   queryOptions({
     queryKey: ["me", userId],
     queryFn: async (): Promise<MyAccount> => {
-      const [profileRes, roleRes, proStatus] = await Promise.all([
+      const [profileRes, roleRes, pro] = await Promise.all([
         supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
         supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
-        fetchMyProStatus(),
+        getMyPro().catch(() => null),
       ]);
       if (profileRes.error) throw profileRes.error;
-      // O Pro é guardado no checkout separado; o resto da app lê-o como profile.plan.
-      const profile =
-        profileRes.data && proStatus?.pro ? { ...profileRes.data, plan: "pro" } : profileRes.data;
-      return { profile, isAdmin: !!roleRes.data, proStatus };
+      // O Pro ativado pelo admin vive fora da tabela; o resto da app lê-o como profile.plan.
+      const profile = profileRes.data
+        ? {
+            ...profileRes.data,
+            plan: pro ? "pro" : (profileRes.data.plan ?? "free"),
+            pro_since: pro?.since ?? profileRes.data.pro_since ?? null,
+          }
+        : null;
+      return { profile, isAdmin: !!roleRes.data, pro };
     },
     staleTime: 30_000,
     refetchInterval: 60_000,
@@ -109,4 +115,17 @@ export const tableHistoryQuery = queryOptions({
   refetchInterval: 60_000,
   refetchIntervalInBackground: false,
   retry: 1,
+});
+
+/** Admin: quem tem Pro, por id de usuário. */
+export const proGrantsQuery = queryOptions({
+  queryKey: ["admin", "pro-grants"],
+  queryFn: async (): Promise<ProGrants> => {
+    const r = await listProGrants();
+    if (!r.ok) throw new Error(r.error);
+    return r.grants;
+  },
+  staleTime: 5_000,
+  refetchInterval: 15_000,
+  refetchIntervalInBackground: false,
 });
