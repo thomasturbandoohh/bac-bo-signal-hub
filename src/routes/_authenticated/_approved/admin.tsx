@@ -73,7 +73,7 @@ export const Route = createFileRoute("/_authenticated/_approved/admin")({
   component: AdminPage,
 });
 
-type Tab = "pending" | "payments" | "users" | "robot";
+type Tab = "pending" | "users" | "robot";
 
 function AdminPage() {
   const { profile: me } = Route.useRouteContext();
@@ -130,7 +130,6 @@ function AdminPage() {
 
   const tabs = [
     ["pending", "Pendentes"],
-    ["payments", "Pagamentos"],
     ["users", "Usuários"],
     ["robot", "Robô"],
   ] as const;
@@ -153,7 +152,7 @@ function AdminPage() {
         </div>
       </header>
 
-      <div className="liquid-glass grid grid-cols-4 gap-1 rounded-2xl p-1">
+      <div className="liquid-glass mx-auto grid w-full max-w-md grid-cols-3 gap-1 rounded-2xl p-1">
         {tabs.map(([k, label]) => (
           <button
             key={k}
@@ -177,11 +176,6 @@ function AdminPage() {
             {k === "pending" && pending.length > 0 && (
               <span className="absolute -right-0.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-tie px-1 text-[0.625rem] font-bold text-background">
                 {pending.length}
-              </span>
-            )}
-            {k === "payments" && pendingPayments > 0 && (
-              <span className="absolute -right-0.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-tie px-1 text-[0.625rem] font-bold text-background">
-                {pendingPayments}
               </span>
             )}
           </button>
@@ -221,19 +215,10 @@ function AdminPage() {
               ))}
             </List>
           )}
-          {tab === "payments" && (
-            <PaymentsInbox payments={payments} profiles={profiles} loading={paymentsLoading} />
-          )}
           {tab === "users" && (
             <List loading={isLoading} empty="Nenhum usuário ainda.">
               {others.map((p) => (
-                <UserRow
-                  key={p.id}
-                  p={p}
-                  badge={p.status}
-                  pro={isProActive(proGrants?.[p.id])}
-                  onOpen={() => setSelected(p)}
-                >
+                <UserRow key={p.id} p={p} badge={p.status} onOpen={() => setSelected(p)}>
                   <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 </UserRow>
               ))}
@@ -485,29 +470,6 @@ function UserCard({
 
         <dl className="mx-5 divide-y divide-white/[0.07] rounded-2xl border border-white/10 bg-white/[0.03] text-sm">
           <div className="flex items-center justify-between gap-3 px-3.5 py-3">
-            <dt className="text-muted-foreground">Plano</dt>
-            <dd className="text-right">
-              {!proKnown ? (
-                <span className="text-xs text-muted-foreground">{proError ?? "A verificar…"}</span>
-              ) : (
-                <>
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.6875rem] font-black uppercase",
-                      isPro
-                        ? "border-tie/40 bg-tie/15 text-tie-glow"
-                        : "border-white/15 bg-white/[0.06] text-white/80",
-                    )}
-                  >
-                    {isPro && <Crown className="h-3 w-3" />}
-                    {planLabel}
-                  </span>
-                  <p className="mt-1 text-[0.6875rem] text-muted-foreground">{planNote}</p>
-                </>
-              )}
-            </dd>
-          </div>
-          <div className="flex items-center justify-between gap-3 px-3.5 py-3">
             <dt className="text-muted-foreground">Conta</dt>
             <dd>
               <span
@@ -524,56 +486,9 @@ function UserCard({
             <dt className="text-muted-foreground">Cadastro</dt>
             <dd className="font-semibold">{fmtDate(p.created_at)}</dd>
           </div>
-          <div className="flex items-center justify-between gap-3 px-3.5 py-3">
-            <dt className="text-muted-foreground">Estratégias</dt>
-            <dd className={cn("font-semibold", isPro ? "text-success" : "text-muted-foreground")}>
-              {isPro ? "Liberado" : "Bloqueado"}
-            </dd>
-          </div>
         </dl>
 
         <div className="space-y-2 p-5">
-          {proKnown && !isPro && (
-            <button
-              type="button"
-              disabled={change.isPending}
-              onClick={() => change.mutate({ id: p.id, action: "activate" })}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-tie-glow to-tie font-display text-sm font-black uppercase tracking-wider text-background disabled:opacity-70"
-            >
-              {busy === "activate" ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Crown className="h-4 w-4" />
-              )}
-              Ativar Pro · 30 dias
-            </button>
-          )}
-          {proKnown && isPro && (
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={change.isPending}
-                onClick={() => change.mutate({ id: p.id, action: "renew" })}
-                className="flex h-12 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-tie-glow to-tie font-display text-xs font-black uppercase tracking-wider text-background disabled:opacity-70"
-              >
-                {busy === "renew" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Crown className="h-4 w-4" />
-                )}
-                +30 dias
-              </button>
-              <button
-                type="button"
-                disabled={change.isPending}
-                onClick={() => change.mutate({ id: p.id, action: "deactivate" })}
-                className="flex h-12 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] font-display text-xs font-black uppercase tracking-wider text-white/85 disabled:opacity-70"
-              >
-                {busy === "deactivate" && <Loader2 className="h-4 w-4 animate-spin" />}
-                Desativar Pro
-              </button>
-            </div>
-          )}
           {!isMe && (
             <div className="grid grid-cols-2 gap-2">
               {p.status === "approved" ? (

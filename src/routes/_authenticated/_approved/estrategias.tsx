@@ -1,11 +1,8 @@
 import { useMemo, useRef, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Activity, Crown, Grid3x3, Lock, Slash, WifiOff } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Activity, Grid3x3, Slash, WifiOff } from "lucide-react";
 import { BeadRoad, BigRoadMap, CockroachRoadMap, ROWS } from "@/components/bacbo/StrategyRoads";
-import { useMyAccount } from "@/lib/account";
-import { formatKz } from "@/lib/plan";
-import { checkoutQuery, DEFAULT_CHECKOUT } from "@/lib/checkout";
 import { stableStart } from "@/lib/stable-window";
 import { mergeRounds } from "@/lib/live-table";
 import { tableHistoryQuery } from "@/lib/queries";
@@ -29,9 +26,6 @@ const MAX_ROUNDS = 100;
 const NO_ROUNDS: ReturnType<typeof useRobot>["historyRounds"] = [];
 
 function StrategiesPage() {
-  const { profile, isAdmin } = useMyAccount();
-  // Roadmap e histórico são só para o Pro (o admin entra sempre).
-  if (!isAdmin && profile.plan !== "pro") return <ProOnly />;
   return <StrategiesBoard />;
 }
 
@@ -115,39 +109,6 @@ function StrategiesBoard() {
   );
 }
 
-function ProOnly() {
-  const price = (useQuery(checkoutQuery).data ?? DEFAULT_CHECKOUT).price_kz;
-  return (
-    <div className="flex min-h-[calc(100dvh-11rem)] flex-col gap-3 sm:gap-3.5">
-      <header className="pt-1">
-        <h1 className="font-display text-xl font-black tracking-tight sm:text-2xl">Estratégias</h1>
-        <p className="text-xs font-semibold text-muted-foreground">Histórico da mesa e roadmap</p>
-      </header>
-      <div className="flex flex-1 items-center justify-center pb-10">
-        <section className="glass-premium relative mx-auto flex w-full max-w-md flex-col items-center overflow-hidden rounded-xl px-5 py-10 text-center">
-          <div
-            aria-hidden="true"
-            className="absolute -top-20 left-1/2 h-44 w-44 -translate-x-1/2 rounded-full bg-tie/20 blur-3xl"
-          />
-          <span className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-tie/40 bg-tie/10 text-tie-glow">
-            <Lock className="h-5 w-5" />
-          </span>
-          <h2 className="relative mt-3 font-display text-base font-black">Exclusivo do Pro</h2>
-          <p className="relative mt-1 max-w-[270px] text-xs text-muted-foreground">
-            O histórico da mesa e o roadmap ao vivo estão disponíveis só para membros Pro.
-          </p>
-          <Link
-            to="/plano"
-            className="relative mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-tie-glow to-tie px-6 font-display text-sm font-black uppercase tracking-wider text-background shadow-[0_12px_30px_-12px_var(--tie)]"
-          >
-            <Crown className="h-4 w-4" /> Ativar Pro · {formatKz(price)}
-          </Link>
-        </section>
-      </div>
-    </div>
-  );
-}
-
 function Offline() {
   return (
     <section
@@ -185,16 +146,23 @@ function LiveBadge({ live }: { live: boolean }) {
 
 function Card({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="glass-premium rounded-xl p-3 sm:p-4">
-      <div className="mb-2.5 flex items-center gap-2">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-tie-glow">
+    <section
+      aria-label={title}
+      className="glass-premium relative overflow-hidden rounded-2xl p-3 ring-1 ring-white/[0.06] sm:p-4"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-tie-glow/40 to-transparent"
+      />
+      <div className="mb-3 flex items-center gap-2.5 border-b border-white/[0.06] pb-2.5">
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-tie/30 bg-tie/10 text-tie-glow shadow-[0_0_14px_-4px_var(--tie)]">
           {icon}
         </span>
-        <h2 className="font-display text-xs font-black uppercase tracking-[0.16em] text-white">
+        <h2 className="font-display text-xs font-black uppercase tracking-[0.16em] text-foreground">
           {title}
         </h2>
       </div>
-      {children}
+      <div className="overflow-x-auto rounded-xl bg-background/30 p-1.5">{children}</div>
     </section>
   );
 }

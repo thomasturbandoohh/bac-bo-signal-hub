@@ -30,7 +30,6 @@ export const Route = createFileRoute("/_authenticated/_approved")({
       throw redirect({ to: "/auth", search: { status: noticeFor(profile?.status) } });
     }
     // Free week over and no Pro yet: send to the checkout (the database enforces it too).
-    if (!planState(profile, isAdmin).hasAccess) throw redirect({ to: "/plano" });
     // Warm the profile photo in the background; never hold the tab switch for it.
     if (profile.avatar_url) {
       void context.queryClient.prefetchQuery(avatarUrlQuery(profile.avatar_url));
@@ -60,8 +59,6 @@ function ApprovedLayout() {
         search: { status: noticeFor(data.profile?.status) },
         replace: true,
       });
-    } else if (data && !planState(data.profile, data.isAdmin).hasAccess) {
-      void navigate({ to: "/plano", replace: true });
     }
   }, [data, navigate]);
 
@@ -69,7 +66,6 @@ function ApprovedLayout() {
     <RobotProvider isAdmin={isAdmin}>
       <div aria-hidden="true" className="bg-ambient pointer-events-none fixed inset-0 z-0" />
       <div className="relative z-10 mx-auto min-h-screen max-w-md px-3.5 pb-28 pt-3 sm:px-4 sm:pt-4 md:max-w-2xl md:pb-32 lg:max-w-5xl lg:px-6">
-        <TrialPill profile={profile} isAdmin={isAdmin} />
         <motion.div
           key={pathname}
           initial={{ opacity: 0, y: 6 }}
