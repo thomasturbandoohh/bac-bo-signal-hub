@@ -7,6 +7,7 @@ import { stableStart } from "@/lib/stable-window";
 import { mergeRounds } from "@/lib/live-table";
 import { tableHistoryQuery } from "@/lib/queries";
 import { useRobot } from "@/lib/robot-context";
+import { derivedRoadCells, type ScoredRound } from "@/lib/strategy-patterns";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/_approved/estrategias")({
@@ -83,19 +84,35 @@ function StrategiesBoard() {
         <Offline />
       ) : (
         <>
-          <div className="space-y-3 sm:space-y-3.5 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
-            <Card icon={<Grid3x3 className="h-4 w-4" />} title="Histórico da mesa">
+          <div className="grid gap-3 sm:gap-3.5 lg:grid-cols-2 lg:gap-4">
+            <Card
+              icon={<Grid3x3 className="h-4 w-4" />}
+              title="Histórico da Mesa"
+              subtitle="Cada bolinha é uma rodada, com a soma que venceu"
+              stats={<HistoryStats rounds={rounds} />}
+            >
               <BeadRoad rounds={rounds} highlights={null} />
             </Card>
 
-            <Card icon={<Activity className="h-4 w-4" />} title="Roadmap">
+            <Card
+              icon={<Activity className="h-4 w-4" />}
+              title="Roadmap"
+              subtitle="Sequências de Player e Banker organizadas em colunas"
+              stats={<StreakStats rounds={rounds} />}
+            >
               <BigRoadMap rounds={rounds} highlights={null} />
             </Card>
-          </div>
 
-          <Card icon={<Slash className="h-4 w-4" />} title="Palitinhos">
-            <CockroachRoadMap rounds={rounds} />
-          </Card>
+            <Card
+              icon={<Slash className="h-4 w-4" />}
+              title="Palitinhos"
+              subtitle="Mostra se a mesa está repetindo ou quebrando o ritmo"
+              stats={<SlashStats rounds={rounds} />}
+              className="lg:col-span-2"
+            >
+              <CockroachRoadMap rounds={rounds} />
+            </Card>
+          </div>
         </>
       )}
 
@@ -141,25 +158,116 @@ function LiveBadge({ live }: { live: boolean }) {
   );
 }
 
-function Card({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+function Card({
+  icon,
+  title,
+  subtitle,
+  stats,
+  className,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  subtitle: string;
+  stats?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <section
       aria-label={title}
-      className="glass-premium relative overflow-hidden rounded-2xl p-3 ring-1 ring-white/[0.06] sm:p-4"
+      className={cn(
+        "glass-premium relative flex flex-col overflow-hidden rounded-2xl p-3 ring-1 ring-white/[0.06] sm:p-4",
+        className,
+      )}
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-tie-glow/40 to-transparent"
       />
-      <div className="mb-3 flex items-center gap-2.5 border-b border-white/[0.06] pb-2.5">
-        <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-tie/30 bg-tie/10 text-tie-glow shadow-[0_0_14px_-4px_var(--tie)]">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-tie/30 bg-tie/10 text-tie-glow shadow-[0_0_14px_-4px_var(--tie)]">
           {icon}
         </span>
-        <h2 className="font-display text-xs font-black uppercase tracking-[0.16em] text-foreground">
-          {title}
-        </h2>
+        <div className="min-w-0">
+          <h2 className="font-display text-[0.8125rem] font-black uppercase tracking-[0.14em] text-foreground">
+            {title}
+          </h2>
+          <p className="truncate text-[0.6875rem] font-semibold text-muted-foreground">
+            {subtitle}
+          </p>
+        </div>
       </div>
-      <div className="overflow-x-auto rounded-xl bg-background/30 p-1.5">{children}</div>
+      {stats && <div className="mt-2.5 flex flex-wrap gap-1.5">{stats}</div>}
+      <div className="mt-2.5 flex-1 overflow-x-auto rounded-xl bg-background/30 p-1.5">
+        {children}
+      </div>
     </section>
+  );
+}
+
+function Chip({ dot, label, value }: { dot?: string; label: string; value: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[0.6875rem] font-semibold text-muted-foreground">
+      {dot && <span className={cn("h-2 w-2 rounded-full", dot)} />}
+      {label}
+      <span className="font-display font-black tabular-nums text-foreground">{value}</span>
+    </span>
+  );
+}
+
+const pct = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}%` : "0%");
+
+function HistoryStats({ rounds }: { rounds: ScoredRound[] }) {
+  const total = rounds.length;
+  const p = rounds.filter((r) => r.outcome === "P").length;
+  const b = rounds.filter((r) => r.outcome === "B").length;
+  const t = total - p - b;
+  return (
+    <>
+      <Chip dot="bg-[#1f6ee8]" label="Player" value={pct(p, total)} />
+      <Chip dot="bg-[#dd2a33]" label="Banker" value={pct(b, total)} />
+      <Chip dot="bg-[#e3a514]" label="Empate" value={pct(t, total)} />
+    </>
+  );
+}
+
+function StreakStats({ rounds }: { rounds: ScoredRound[] }) {
+  const sides = rounds.map((r) => r.outcome).filter((o) => o !== "T");
+  let best = 0;
+  let run = 0;
+  sides.forEach((o, i) => {
+    run = i > 0 && sides[i - 1] === o ? run + 1 : 1;
+    best = Math.max(best, run);
+  });
+  const last = sides[sides.length - 1];
+  return (
+    <>
+      <Chip
+        dot={last === "P" ? "bg-[#1f6ee8]" : last === "B" ? "bg-[#dd2a33]" : undefined}
+        label="Sequência atual"
+        value={last ? `${run}x ${last === "P" ? "Player" : "Banker"}` : "—"}
+      />
+      <Chip label="Maior sequência" value={best ? `${best}x` : "—"} />
+    </>
+  );
+}
+
+function SlashStats({ rounds }: { rounds: ScoredRound[] }) {
+  const cells = useMemo(
+    () =>
+      derivedRoadCells(
+        rounds.map((r) => r.outcome),
+        3,
+      ),
+    [rounds],
+  );
+  const repeat = cells.filter((c) => c.mark === "R").length;
+  const total = cells.length;
+  return (
+    <>
+      <Chip dot="bg-[#ef4444]" label="Repete" value={pct(repeat, total)} />
+      <Chip dot="bg-[#3b82f6]" label="Quebra" value={pct(total - repeat, total)} />
+    </>
   );
 }
