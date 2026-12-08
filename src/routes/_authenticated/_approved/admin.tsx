@@ -8,7 +8,6 @@ import {
   Ban,
   Check,
   ChevronDown,
-  ChevronRight,
   Crown,
   ExternalLink,
   ImageUp,
@@ -212,8 +211,13 @@ function AdminPage() {
           {tab === "users" && (
             <List loading={isLoading} empty="Nenhum usuário ainda.">
               {others.map((p) => (
-                <UserRow key={p.id} p={p} badge={p.status} onOpen={() => setSelected(p)}>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                <UserRow
+                  key={p.id}
+                  p={p}
+                  badge={p.status}
+                  {...(p.id === me.id ? {} : { onOpen: () => setSelected(p) })}
+                >
+                  {null}
                 </UserRow>
               ))}
             </List>
@@ -223,7 +227,7 @@ function AdminPage() {
       </AnimatePresence>
 
       <UserCard
-        p={selected}
+        p={selected?.id === me.id ? null : selected}
         isMe={selected?.id === me.id}
         pro={selected ? (proGrants?.[selected.id] ?? null) : null}
         proKnown={!!proGrants}
