@@ -21,7 +21,7 @@ export function LoginHero() {
       {/* Wordmark over the photo. */}
       <div className="absolute inset-x-0 top-6 z-10 flex justify-center sm:top-7 lg:top-10">
         <div className="drop-shadow-[0_4px_18px_var(--background)]">
-          <Logo />
+          <Logo size="lg" />
         </div>
       </div>
 

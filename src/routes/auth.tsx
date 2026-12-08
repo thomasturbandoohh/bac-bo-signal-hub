@@ -169,7 +169,21 @@ function AuthPage() {
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
             >
               <h1 className="text-center font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {mode === "login" ? "Bem-vindo de volta" : "Criar conta"}
+                {mode === "login" ? (
+                  <>
+                    Bem-vindo{" "}
+                    <span className="bg-gradient-to-r from-player-glow to-banker-glow bg-clip-text text-transparent">
+                      de volta
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    Criar{" "}
+                    <span className="bg-gradient-to-r from-player-glow to-banker-glow bg-clip-text text-transparent">
+                      conta
+                    </span>
+                  </>
+                )}
               </h1>
               <p className="mt-1 text-center text-sm font-semibold text-muted-foreground">
                 {mode === "login"
