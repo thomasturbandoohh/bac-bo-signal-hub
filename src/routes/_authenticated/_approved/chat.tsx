@@ -291,16 +291,10 @@ function Blocked({ reason }: { reason: AstraState["allowance"]["reason"] }) {
       <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-tie/40 bg-tie/10 text-tie-glow">
         <Crown className="h-5 w-5" />
       </span>
-      <h2 className="mt-3 font-display text-base font-black">O Astra completo é do Pro</h2>
+      <h2 className="mt-3 font-display text-base font-black">Mensagens esgotadas</h2>
       <p className="mt-1 max-w-[280px] text-xs text-muted-foreground">
-        Já usaste as tuas mensagens grátis. No Pro, falas com o Astra todos os dias.
+        Já usaste as tuas mensagens grátis.
       </p>
-      <Link
-        to="/plano"
-        className="mt-4 flex h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-tie-glow to-tie px-6 font-display text-sm font-black uppercase tracking-wider text-background"
-      >
-        <Crown className="h-4 w-4" /> Ver Plano Pro
-      </Link>
     </section>
   );
 }

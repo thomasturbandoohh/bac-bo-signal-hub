@@ -29,7 +29,6 @@ export const Route = createFileRoute("/_authenticated/_approved")({
       // /auth signs the session out when it receives a status notice.
       throw redirect({ to: "/auth", search: { status: noticeFor(profile?.status) } });
     }
-    // Free week over and no Pro yet: send to the checkout (the database enforces it too).
     // Warm the profile photo in the background; never hold the tab switch for it.
     if (profile.avatar_url) {
       void context.queryClient.prefetchQuery(avatarUrlQuery(profile.avatar_url));
@@ -82,21 +81,3 @@ function ApprovedLayout() {
 }
 
 /** Contagem dos dias grátis (7, 6, 5…) ou do Pro, sempre visível no topo. */
-function TrialPill({ profile, isAdmin }: { profile: AccountProfile | null; isAdmin: boolean }) {
-  if (!profile || isAdmin) return null;
-  const plan = planState(profile, isAdmin);
-  const days = plan.isPro ? plan.proDaysLeft : plan.onTrial ? plan.trialDaysLeft : 0;
-  if (!days) return null;
-  const label = plan.isPro ? "Pro" : "Teste grátis";
-  return (
-    <Link
-      to="/plano"
-      className="mb-3 flex items-center justify-center gap-2 rounded-full border border-tie/30 bg-tie/10 px-3 py-1.5 text-[0.6875rem] font-bold text-tie-glow"
-    >
-      <span className="uppercase tracking-wider">{label}</span>
-      <span className="text-white/85">
-        {days} {days === 1 ? "dia restante" : "dias restantes"}
-      </span>
-    </Link>
-  );
-}

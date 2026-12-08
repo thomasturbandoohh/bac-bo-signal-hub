@@ -39,7 +39,7 @@ export const allProfilesQuery = queryOptions({
 });
 
 /** O perfil com o Pro do admin já aplicado (pro_until e trial_used vêm de fora da tabela). */
-export type AccountProfile = Profile & { pro_until?: number | null; trial_used?: boolean };
+export type AccountProfile = Profile & { plan?: string; pro_until?: number | null; trial_used?: boolean };
 
 export type MyAccount = {
   profile: AccountProfile | null;
@@ -67,7 +67,7 @@ export const myAccountQuery = (userId: string) =>
       const profile: AccountProfile | null = row
         ? {
             ...row,
-            plan: isProActive(pro) ? "pro" : pro ? "free" : (row.plan ?? "free"),
+            plan: isProActive(pro) ? "pro" : pro ? "free" : "free",
             pro_until: pro?.until ?? null,
             trial_used: !!pro,
           }

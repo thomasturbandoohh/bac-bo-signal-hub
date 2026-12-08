@@ -47,7 +47,6 @@ import { allProfilesQuery, proGrantsQuery, settingsQuery, type Profile } from "@
 import { setProGrant } from "@/lib/pro.functions";
 import { isProActive, proDaysLeft, type ProAction, type ProGrant, type ProGrants } from "@/lib/pro";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { allPaymentsQuery, proofUrl, reviewPayment, type PaymentRequest } from "@/lib/payments";
 import { formatKz, planState, PRO_AVAILABLE } from "@/lib/plan";
 import { useRobot } from "@/lib/robot-context";
 import { feedErrorMessage } from "@/lib/live-table";
@@ -118,12 +117,7 @@ function AdminPage() {
       ),
   });
 
-  const { data: payments = [], isLoading: paymentsLoading } = useQuery({
-    ...allPaymentsQuery,
-    enabled: PRO_AVAILABLE,
-  });
   const { data: proGrants, error: proError } = useQuery(proGrantsQuery);
-  const pendingPayments = payments.filter((p) => p.status === "pending").length;
   const [selected, setSelected] = useState<Profile | null>(null);
   const pending = profiles.filter((p) => p.status === "pending");
   const others = profiles.filter((p) => p.status !== "pending");
@@ -782,122 +776,6 @@ const PAY_STATUS: Record<string, [string, string]> = {
   approved: ["Aprovado", "border-success/30 bg-success/10 text-success"],
   rejected: ["Recusado", "border-destructive/30 bg-destructive/10 text-destructive"],
 };
-
-/** Caixa de comprovativos: o admin abre o ficheiro, confere e libera (ou recusa) o Pro. */
-function PaymentsInbox({
-  payments,
-  profiles,
-  loading,
-}: {
-  payments: PaymentRequest[];
-  profiles: Profile[];
-  loading: boolean;
-}) {
-  const queryClient = useQueryClient();
-  const byId = new Map(profiles.map((p) => [p.id, p]));
-  const review = useMutation({
-    mutationFn: ({ id, approve }: { id: string; approve: boolean }) => reviewPayment(id, approve),
-    onSuccess: (_d, { approve }) =>
-      toast.success(approve ? "Pagamento aprovado: Pro liberado" : "Pagamento recusado"),
-    onError: (err) => toast.error(err instanceof Error ? err.message : "Erro ao guardar."),
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: allPaymentsQuery.queryKey });
-      void queryClient.invalidateQueries({ queryKey: allProfilesQuery.queryKey });
-    },
-  });
-
-  async function open(path: string) {
-    // Open the tab first (pop-up blockers), then point it at the signed link.
-    const win = window.open("", "_blank");
-    try {
-      const url = await proofUrl(path);
-      if (win) win.location.href = url;
-      else window.location.href = url;
-    } catch (err) {
-      win?.close();
-      toast.error(err instanceof Error ? err.message : "Erro ao abrir.");
-    }
-  }
-
-  if (loading) return <div className="liquid-glass h-24 animate-pulse rounded-2xl" />;
-  if (payments.length === 0)
-    return (
-      <div className="liquid-glass rounded-2xl p-8 text-center">
-        <Inbox className="mx-auto h-6 w-6 text-muted-foreground" />
-        <p className="mt-2 text-sm text-muted-foreground">Nenhum comprovativo recebido ainda.</p>
-      </div>
-    );
-
-  return (
-    <ul className="space-y-2">
-      {payments.map((pay) => {
-        const user = byId.get(pay.user_id);
-        const [label, cls] = PAY_STATUS[pay.status] ?? PAY_STATUS["pending"]!;
-        return (
-          <motion.li key={pay.id} layout className="liquid-glass space-y-3 rounded-2xl p-3">
-            <div className="flex items-center gap-2.5">
-              <Avatar
-                value={user?.avatar_url ?? null}
-                name={user?.name ?? ""}
-                className="h-9 w-9 shrink-0"
-                textClass="text-sm"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{user?.name || "Usuário"}</p>
-                <p className="truncate text-xs text-muted-foreground">{user?.email}</p>
-              </div>
-              <span
-                className={cn(
-                  "shrink-0 rounded-full border px-2 py-0.5 text-[0.625rem] font-bold uppercase",
-                  cls,
-                )}
-              >
-                {label}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted-foreground">
-              <span className="font-bold text-white/85">{formatKz(pay.amount)}</span>
-              <span>{pay.method === "qr" ? "QR Code" : "Referência"}</span>
-              <span>
-                {new Date(pay.created_at).toLocaleString("pt-PT", {
-                  dateStyle: "short",
-                  timeStyle: "short",
-                })}
-              </span>
-            </div>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => open(pay.proof_path)}
-                className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.06] text-xs font-semibold"
-              >
-                <ExternalLink className="h-3.5 w-3.5" /> Ver comprovativo
-              </button>
-              {pay.status === "pending" && (
-                <>
-                  <IconBtn
-                    tone="success"
-                    label="Aprovar"
-                    onClick={() => review.mutate({ id: pay.id, approve: true })}
-                  >
-                    <Check className="h-4 w-4" />
-                  </IconBtn>
-                  <IconBtn
-                    tone="danger"
-                    label="Recusar"
-                    onClick={() => review.mutate({ id: pay.id, approve: false })}
-                  >
-                    <X className="h-4 w-4" />
-                  </IconBtn>
-                </>
-              )}
-            </div>
-          </motion.li>
-        );
-      })}
-    </ul>
-  );
-}
 
 const FIELD =
   "liquid-glass h-11 w-full rounded-xl px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-tie/50";
