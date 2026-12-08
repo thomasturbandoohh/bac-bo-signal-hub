@@ -74,9 +74,9 @@ export function LoginHero() {
       >
         <motion.img
           src={cover}
-          alt="Dados azuis e vermelhos do Bac Bo sobre a mesa"
-          width={1024}
-          height={1536}
+          alt="Foto de fundo da página de login"
+          width={960}
+          height={1280}
           loading="eager"
           decoding="async"
           className="h-full w-full object-cover object-top sm:object-[center_40%]"
