@@ -22,6 +22,7 @@ export type Database = {
           last_success_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           last_attempt_at?: string
@@ -52,6 +53,7 @@ export type Database = {
           started_at: string | null
           table_id: string | null
         }
+        ComputedFields: never
         Insert: {
           banker_dice: number[]
           banker_score: number
@@ -80,90 +82,6 @@ export type Database = {
         }
         Relationships: []
       }
-      checkout_settings: {
-        Row: {
-          account: string
-          benefits: string[]
-          entity: string
-          holder: string
-          id: number
-          price_kz: number
-          qr_url: string | null
-          reference: string
-          show_qr: boolean
-          show_reference: boolean
-          tagline: string
-          title: string
-          updated_at: string
-        }
-        Insert: {
-          account?: string
-          benefits?: string[]
-          entity?: string
-          holder?: string
-          id?: number
-          price_kz?: number
-          qr_url?: string | null
-          reference?: string
-          show_qr?: boolean
-          show_reference?: boolean
-          tagline?: string
-          title?: string
-          updated_at?: string
-        }
-        Update: {
-          account?: string
-          benefits?: string[]
-          entity?: string
-          holder?: string
-          id?: number
-          price_kz?: number
-          qr_url?: string | null
-          reference?: string
-          show_qr?: boolean
-          show_reference?: boolean
-          tagline?: string
-          title?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      payment_requests: {
-        Row: {
-          amount: number
-          created_at: string
-          id: string
-          method: string
-          proof_path: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          status: string
-          user_id: string
-        }
-        Insert: {
-          amount?: number
-          created_at?: string
-          id?: string
-          method: string
-          proof_path: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          user_id: string
-        }
-        Update: {
-          amount?: number
-          created_at?: string
-          id?: string
-          method?: string
-          proof_path?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          status?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -171,22 +89,17 @@ export type Database = {
           email: string
           id: string
           name: string
-          plan: string
-          pro_since: string | null
           status: Database["public"]["Enums"]["account_status"]
-          trial_ends_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
           email?: string
           id: string
           name?: string
-          plan?: string
-          pro_since?: string | null
           status?: Database["public"]["Enums"]["account_status"]
-          trial_ends_at?: string | null
           updated_at?: string
         }
         Update: {
@@ -195,10 +108,7 @@ export type Database = {
           email?: string
           id?: string
           name?: string
-          plan?: string
-          pro_since?: string | null
           status?: Database["public"]["Enums"]["account_status"]
-          trial_ends_at?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -214,6 +124,7 @@ export type Database = {
           started_at: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           analysis_seconds?: number
           api_paused?: boolean
@@ -243,18 +154,19 @@ export type Database = {
           id: string
           pattern: string
           result: string
-          rounds: Json
+          rounds: NonNullable<Json>
           side: string
           tie_hit: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           confidence: number
           created_at?: string
           id?: string
           pattern: string
           result: string
-          rounds?: Json
+          rounds?: NonNullable<Json>
           side: string
           tie_hit?: boolean
           user_id: string
@@ -265,7 +177,7 @@ export type Database = {
           id?: string
           pattern?: string
           result?: string
-          rounds?: Json
+          rounds?: NonNullable<Json>
           side?: string
           tie_hit?: boolean
           user_id?: string
@@ -278,6 +190,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -307,7 +220,6 @@ export type Database = {
         Returns: boolean
       }
       is_approved: { Args: { _user_id: string }; Returns: boolean }
-      review_payment: { Args: { _approve: boolean; _id: string }; Returns: undefined }
     }
     Enums: {
       account_status: "pending" | "approved" | "rejected" | "blocked"
