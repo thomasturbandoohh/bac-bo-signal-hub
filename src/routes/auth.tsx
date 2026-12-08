@@ -6,7 +6,6 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { LoginHero } from "@/components/bacbo/LoginHero";
-import cover from "@/assets/login-cover.webp";
 import {
   getAccountStatus,
   isNotice,
@@ -145,12 +144,7 @@ function AuthPage() {
   }
 
   return (
-    <div className="relative isolate flex min-h-screen w-full flex-col sm:mx-auto sm:max-w-md md:max-w-lg lg:max-w-6xl lg:flex-row lg:items-center lg:gap-12 lg:px-10">
-      {/* The same photo, blurred, fills the whole screen so no black shows around it. */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <img src={cover} alt="" className="h-full w-full scale-110 object-cover opacity-70 blur-2xl" />
-        <div className="absolute inset-0 bg-background/45" />
-      </div>
+    <div className="flex min-h-screen w-full flex-col sm:mx-auto sm:max-w-md md:max-w-lg lg:max-w-6xl lg:flex-row lg:items-center lg:gap-12 lg:px-10">
       <LoginHero />
 
       <div className="relative -mt-[36vh] flex w-full flex-1 flex-col px-6 pb-6 sm:-mt-4 sm:px-6 sm:pb-10 lg:mt-0 lg:max-w-md lg:py-10">
