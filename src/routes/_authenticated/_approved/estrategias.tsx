@@ -86,18 +86,15 @@ function StrategiesBoard() {
           <div className="space-y-3 sm:space-y-3.5 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
             <Card icon={<Grid3x3 className="h-4 w-4" />} title="Histórico da mesa">
               <BeadRoad rounds={rounds} highlights={null} />
-              <Legend />
             </Card>
 
             <Card icon={<Activity className="h-4 w-4" />} title="Roadmap">
               <BigRoadMap rounds={rounds} highlights={null} />
-              <Legend road />
             </Card>
           </div>
 
           <Card icon={<Slash className="h-4 w-4" />} title="Palitinhos">
             <CockroachRoadMap rounds={rounds} />
-            <SlashLegend />
           </Card>
         </>
       )}
@@ -164,44 +161,5 @@ function Card({ icon, title, children }: { icon: ReactNode; title: string; child
       </div>
       <div className="overflow-x-auto rounded-xl bg-background/30 p-1.5">{children}</div>
     </section>
-  );
-}
-
-function SlashLegend() {
-  const slash = (cls: string) => (
-    <span className={cn("h-[2.5px] w-3 -rotate-[55deg] rounded-full", cls)} />
-  );
-  return (
-    <div className="mt-2 flex items-center justify-center gap-3.5 text-[0.625rem] font-bold text-muted-foreground">
-      <span className="flex items-center gap-1">{slash("bg-[#ef4444]")} Repete</span>
-      <span className="flex items-center gap-1">{slash("bg-[#3b82f6]")} Quebra</span>
-    </div>
-  );
-}
-
-function Legend({ road }: { road?: boolean }) {
-  const dot = (cls: string) =>
-    road ? (
-      <span className={cn("h-2.5 w-2.5 rounded-full border-2 bg-transparent", cls)} />
-    ) : (
-      <span className={cn("h-2.5 w-2.5 rounded-full", cls)} />
-    );
-  return (
-    <div className="mt-2 flex items-center justify-center gap-3.5 text-[0.625rem] font-bold text-muted-foreground">
-      <span className="flex items-center gap-1">
-        {dot(road ? "border-[#3b82f6]" : "bg-[#1f6ee8]")} Player
-      </span>
-      <span className="flex items-center gap-1">
-        {dot(road ? "border-[#ef4444]" : "bg-[#dd2a33]")} Banker
-      </span>
-      <span className="flex items-center gap-1">
-        {road ? (
-          <span className="h-[2px] w-3 -rotate-45 rounded-full bg-[#e3a514]" />
-        ) : (
-          <span className="h-2.5 w-2.5 rounded-full bg-[#e3a514]" />
-        )}
-        Empate
-      </span>
-    </div>
   );
 }
