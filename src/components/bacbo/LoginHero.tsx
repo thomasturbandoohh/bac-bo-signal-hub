@@ -27,15 +27,6 @@ export function LoginHero() {
 
       {/* Soft vignette + fade into the form on phones. */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_90%_at_50%_40%,transparent_55%,var(--background)_100%)] opacity-70" />
-      {/* Phones: the photo continues behind the form, blurred so it never competes with the fields. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[50%] backdrop-blur-[2px] sm:hidden"
-        style={{
-          maskImage: "linear-gradient(to bottom, transparent, black 35%)",
-          WebkitMaskImage: "linear-gradient(to bottom, transparent, black 35%)",
-        }}
-      />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/30 via-transparent via-45% to-background lg:hidden" />
     </div>
   );

@@ -192,7 +192,7 @@ function AuthPage() {
               </p>
 
               <motion.div
-                className="relative mt-4 overflow-hidden rounded-2xl border border-white/10 bg-card/85 p-4 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md transition-all sm:mt-6 sm:p-5 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/25 before:to-transparent"
+                className="relative mt-4 overflow-hidden rounded-2xl border border-white/10 bg-card/85 p-4 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.6)] transition-all sm:mt-6 sm:p-5 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/25 before:to-transparent"
                 initial={{ opacity: 0, y: 10, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ duration: 0.45, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
@@ -284,7 +284,7 @@ function Field({ label, icon, children }: { label: string; icon: ReactNode; chil
       <span className="mb-1.5 block pl-1 text-xs font-extrabold uppercase tracking-[0.12em] text-foreground/85">
         {label}
       </span>
-      <span className="flex h-12 items-center gap-3 rounded-xl border border-white/15 bg-card/70 pl-3 pr-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-sm transition-all duration-200 focus-within:border-player-glow/60 focus-within:bg-card/90">
+      <span className="flex h-12 items-center gap-3 rounded-xl border border-white/15 bg-card/70 pl-3 pr-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-200 focus-within:border-player-glow/60 focus-within:bg-card/90">
         <span className="shrink-0 text-muted-foreground">{icon}</span>
         {children}
       </span>
@@ -337,7 +337,7 @@ function NoticeCard({ notice, onBack }: { notice: AccountNotice; onBack: () => v
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="relative mt-3 overflow-hidden rounded-2xl border border-white/10 bg-card/85 p-5 text-center shadow-[0_12px_40px_-12px_rgba(0,0,0,0.6)] backdrop-blur-md sm:mt-4 sm:p-7 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/25 before:to-transparent"
+      className="relative mt-3 overflow-hidden rounded-2xl border border-white/10 bg-card/85 p-5 text-center shadow-[0_12px_40px_-12px_rgba(0,0,0,0.6)] sm:mt-4 sm:p-7 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/25 before:to-transparent"
     >
       <div
         className={cn(
